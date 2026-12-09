@@ -25,10 +25,10 @@
 </head>
 <body class="min-h-screen flex items-center justify-center p-4 antialiased selection:bg-emerald-600 selection:text-white">
 
-  <!-- Container Utama Tinggi Tetap (Tidak Berubah Sebelum & Sesudah Pencarian) -->
+  <!-- Container Utama Tinggi Tetap -->
   <main class="w-full max-w-2xl h-[650px] bg-white rounded-[2rem] border border-slate-200/90 shadow-xl shadow-slate-900/5 overflow-hidden flex flex-col">
 
-    <!-- Bagian Atas: Judul (Tinggi Tetap) -->
+    <!-- Bagian Atas: Judul -->
     <section class="bg-gradient-to-br from-slate-900 via-slate-800 to-slate-900 px-6 sm:px-8 py-6 text-center text-white relative overflow-hidden shrink-0">
       <div class="absolute inset-0 opacity-10" style="background-image: radial-gradient(#94a3b8 1px, transparent 1px); background-size: 18px 18px;"></div>
       <div class="relative z-10">
@@ -45,7 +45,7 @@
       </div>
     </section>
 
-    <!-- Form Pencarian NIM (Tinggi Tetap) -->
+    <!-- Form Pencarian NIM -->
     <section class="px-6 sm:px-8 pt-5 pb-4 bg-white shrink-0 border-b border-slate-100">
       <form id="search-form">
         <label for="nim-input" class="block text-[11px] font-extrabold uppercase tracking-wider text-slate-500 mb-2">
@@ -61,9 +61,8 @@
             <input
               type="text"
               id="nim-input"
-              inputmode="numeric"
               autocomplete="off"
-              maxlength="25"
+              maxlength="30"
               required
               placeholder="Ketik NIM lengkap (tanpa spasi)..."
               class="w-full pl-11 pr-10 py-3.5 bg-slate-50 border border-slate-200 rounded-2xl text-sm sm:text-base font-bold text-slate-900 placeholder:text-slate-400 placeholder:font-medium focus:bg-white focus:outline-none focus:ring-4 focus:ring-slate-900/10 focus:border-slate-900 transition-all"
@@ -151,6 +150,9 @@
     const app = initializeApp(DEFAULT_FIREBASE_CONFIG);
     const db = getFirestore(app);
 
+    // Daftar kemungkinan nama koleksi di Firestore jika bukan "students"
+    const POSSIBLE_COLLECTIONS = ["students", "sertifikat", "mahasiswa", "peserta", "kamisya"];
+
     let templateConfig = {
       eventTitle: "Kajian Kamisya & Pembinaan AIK 2026",
       eventSubtitle: "Masukkan NIM Anda untuk memverifikasi kelayakan dan mengunduh sertifikat resmi.",
@@ -167,11 +169,11 @@
     let customFontLoadedName = null;
     let activeCanvas = null;
     let currentStudent = null;
-    let currentDocId = null;
+    let currentDocRef = null;
 
     function esc(v) {
       return String(v == null ? "" : v).replace(/[&<>"']/g, c => ({
-        "&": "&", "<": "<", ">": ">", '"': """, "'": "'"
+        "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
       }[c]));
     }
 
@@ -284,7 +286,6 @@
       ctx.fillText("Panitia Pelaksana Kajian Kamisya & Pembinaan AIK", w / 2, h - 175);
     }
 
-    // Normalisasi nama kolom dari Firestore (mendukung kapitalisasi sesuai tabel: NIM, Nama, Berhak, Predikat, No_Sertifikat)
     function normalizeStudentRecord(nimInput, raw) {
       return {
         nim: String(raw.NIM ?? raw.nim ?? nimInput).trim(),
@@ -298,7 +299,6 @@
       };
     }
 
-    // Render Sertifikat di Memori (Tanpa Menampilkan Preview)
     async function renderCertificateCanvas(student) {
       try {
         await document.fonts.ready;
@@ -402,46 +402,70 @@
     }
 
     async function trackDownloadCount() {
-      if (!currentDocId || !currentStudent || currentStudent._counted) return;
+      if (!currentDocRef || !currentStudent || currentStudent._counted) return;
       currentStudent._counted = true;
       try {
-        await updateDoc(doc(db, "students", currentDocId), {
+        await updateDoc(currentDocRef, {
           Jumlah_Unduhan: increment(1)
         });
       } catch (_) {}
     }
 
-    // Pencarian Multi-Format di Firestore (Document ID, field 'NIM', maupun field 'nim')
+    // Pencarian Lintas Koleksi & Lintas Tipe Data + Diagnostik
     async function findStudentByNim(nim) {
-      // 1. Cek langsung sebagai Document ID
-      const directSnap = await getDoc(doc(db, "students", nim));
-      if (directSnap.exists()) {
-        return { id: directSnap.id, data: directSnap.data() };
-      }
+      let sampleInfo = null;
 
-      const colRef = collection(db, "students");
-      const candidates = [
-        query(colRef, where("NIM", "==", nim), limit(1)),
-        query(colRef, where("nim", "==", nim), limit(1))
-      ];
+      for (const colName of POSSIBLE_COLLECTIONS) {
+        try {
+          // 1. Cek langsung sebagai Document ID
+          const directRef = doc(db, colName, nim);
+          const directSnap = await getDoc(directRef);
+          if (directSnap.exists()) {
+            return { found: true, ref: directRef, data: directSnap.data(), colName };
+          }
 
-      if (/^\d+$/.test(nim)) {
-        const numVal = Number(nim);
-        candidates.push(
-          query(colRef, where("NIM", "==", numVal), limit(1)),
-          query(colRef, where("nim", "==", numVal), limit(1))
-        );
-      }
+          // 2. Cek via query field NIM / nim (String & Number)
+          const colRef = collection(db, colName);
+          const queries = [
+            query(colRef, where("NIM", "==", nim), limit(1)),
+            query(colRef, where("nim", "==", nim), limit(1))
+          ];
 
-      for (const q of candidates) {
-        const snap = await getDocs(q);
-        if (!snap.empty) {
-          const d = snap.docs[0];
-          return { id: d.id, data: d.data() };
+          if (/^\d+$/.test(nim)) {
+            const numVal = Number(nim);
+            queries.push(
+              query(colRef, where("NIM", "==", numVal), limit(1)),
+              query(colRef, where("nim", "==", numVal), limit(1))
+            );
+          }
+
+          for (const q of queries) {
+            const snap = await getDocs(q);
+            if (!snap.empty) {
+              const d = snap.docs[0];
+              return { found: true, ref: doc(db, colName, d.id), data: d.data(), colName };
+            }
+          }
+
+          // Ambil 1 contoh dokumen untuk diagnostik jika belum ada yang ketemu
+          if (!sampleInfo) {
+            const sampleSnap = await getDocs(query(colRef, limit(1)));
+            if (!sampleSnap.empty) {
+              const sDoc = sampleSnap.docs[0];
+              sampleInfo = {
+                colName,
+                docId: sDoc.id,
+                sampleNim: sDoc.data().NIM ?? sDoc.data().nim ?? "(tidak ada field NIM)"
+              };
+            }
+          }
+        } catch (err) {
+          // Lanjut ke koleksi berikutnya jika permission denied pada salah satu koleksi
+          console.warn(`Koleksi ${colName} dilewati:`, err.message);
         }
       }
 
-      return null;
+      return { found: false, sampleInfo };
     }
 
     function mkwkPortalButtonHTML(variant = "outline") {
@@ -490,24 +514,33 @@
       `;
 
       try {
-        const found = await findStudentByNim(nim);
+        const res = await findStudentByNim(nim);
 
-        if (!found) {
+        if (!res.found) {
+          const diagText = res.sampleInfo
+            ? `<div class="mt-3 p-2.5 rounded-lg bg-slate-100 text-[11px] text-slate-600 font-mono text-left max-w-md mx-auto">
+                Info Database: Koleksi <strong>"${esc(res.sampleInfo.colName)}"</strong> terbaca, contoh format NIM tersimpan: <strong>${esc(res.sampleInfo.sampleNim)}</strong> (ID: ${esc(res.sampleInfo.docId)})
+               </div>`
+            : `<div class="mt-3 p-2.5 rounded-lg bg-amber-50 border border-amber-200 text-[11px] text-amber-800 max-w-md mx-auto">
+                Catatan: Tidak ada dokumen yang terbaca dari koleksi Firestore (periksa nama koleksi atau Firestore Rules).
+               </div>`;
+
           resultContainer.innerHTML = `
             <div class="h-full bg-white rounded-2xl border border-red-200 p-6 flex flex-col justify-between fade-in">
               <div class="flex flex-col items-center text-center my-auto">
-                <div class="w-12 h-12 rounded-2xl bg-red-50 text-red-600 flex items-center justify-center mb-3">
+                <div class="w-11 h-11 rounded-2xl bg-red-50 text-red-600 flex items-center justify-center mb-2.5">
                   <svg xmlns="http://www.w3.org/2000/svg" class="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.2">
                     <path stroke-linecap="round" stroke-linejoin="round" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z" />
                   </svg>
                 </div>
-                <span class="px-3 py-1 rounded-full bg-red-100 text-red-700 text-[10px] font-black uppercase tracking-wider mb-2">
+                <span class="px-3 py-1 rounded-full bg-red-100 text-red-700 text-[10px] font-black uppercase tracking-wider mb-1.5">
                   Sertifikat Tidak Tersedia • Tidak Berhak
                 </span>
-                <h2 class="text-base sm:text-lg font-extrabold text-slate-900 mb-1">Data NIM Tidak Ditemukan</h2>
+                <h2 class="text-base font-extrabold text-slate-900 mb-1">Data NIM Tidak Ditemukan</h2>
                 <p class="text-xs text-slate-500 max-w-md leading-relaxed">
-                  NIM <strong>${esc(nim)}</strong> belum terdaftar atau Anda <strong>tidak berhak</strong> menerima sertifikat pada periode ini. Silakan periksa detail kehadiran Anda melalui portal MKWK di bawah ini.
+                  NIM <strong>${esc(nim)}</strong> belum terdaftar atau Anda <strong>tidak berhak</strong> menerima sertifikat. Silakan periksa rincian kehadiran Anda melalui portal MKWK.
                 </p>
+                ${diagText}
               </div>
               <div class="pt-4 border-t border-slate-100">
                 ${mkwkPortalButtonHTML("primary")}
@@ -517,11 +550,10 @@
           return;
         }
 
-        currentDocId = found.id;
-        const student = normalizeStudentRecord(nim, found.data);
+        currentDocRef = res.ref;
+        const student = normalizeStudentRecord(nim, res.data);
         currentStudent = student;
 
-        // Evaluasi kolom "Berhak" (bernilai "Berhak" jika lolos)
         const berhakLower = student.berhak.toLowerCase();
         const isEligible =
           student.layakFlag === true ||
@@ -556,7 +588,6 @@
           return;
         }
 
-        // Siapkan kanvas sertifikat di memori (tersembunyi)
         await renderCertificateCanvas(student);
 
         resultContainer.innerHTML = `
