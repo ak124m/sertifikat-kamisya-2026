@@ -6,11 +6,9 @@
   <meta name="robots" content="noindex" />
   <title>Portal E-Sertifikat Akademik — Kamisya 2026</title>
   <script src="https://cdn.tailwindcss.com"></script>
-  <!-- Google Fonts: Inter & Playfair Display & Cinzel untuk konsistensi lintas perangkat -->
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700;800&family=Inter:wght@400;500;600;700;800;900&family=Playfair+Display:ital,wght@0,600;0,700;0,800;1,600&display=swap" rel="stylesheet" />
-  <!-- jsPDF untuk ekspor PDF resolusi cetak langsung di browser -->
   <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
   <style>
     body {
@@ -22,23 +20,23 @@
       from { opacity: 0; transform: translateY(8px); }
       to { opacity: 1; transform: translateY(0); }
     }
-    .fade-in { animation: fadeIn 0.3s ease-out forwards; }
+    .fade-in { animation: fadeIn 0.25s ease-out forwards; }
   </style>
 </head>
-<body class="min-h-screen flex items-center justify-center p-4 sm:p-6 antialiased selection:bg-emerald-600 selection:text-white">
+<body class="min-h-screen flex items-center justify-center p-4 antialiased selection:bg-emerald-600 selection:text-white">
 
-  <!-- Container Utama dengan Tinggi Tetap (Tidak Berubah Sebelum & Sesudah Pencarian) -->
+  <!-- Container Utama Tinggi Tetap (Tidak Berubah Sebelum & Sesudah Pencarian) -->
   <main class="w-full max-w-2xl h-[650px] bg-white rounded-[2rem] border border-slate-200/90 shadow-xl shadow-slate-900/5 overflow-hidden flex flex-col">
 
-    <!-- Bagian Atas: Judul & Form Pencarian NIM (Tinggi Tetap) -->
+    <!-- Bagian Atas: Judul (Tinggi Tetap) -->
     <section class="bg-gradient-to-br from-slate-900 via-slate-800 to-slate-900 px-6 sm:px-8 py-6 text-center text-white relative overflow-hidden shrink-0">
       <div class="absolute inset-0 opacity-10" style="background-image: radial-gradient(#94a3b8 1px, transparent 1px); background-size: 18px 18px;"></div>
       <div class="relative z-10">
-        <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-emerald-500/15 border border-emerald-400/30 text-emerald-300 text-[11px] font-bold uppercase tracking-wider mb-2.5">
+        <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-emerald-500/15 border border-emerald-400/30 text-emerald-300 text-[11px] font-bold uppercase tracking-wider mb-2">
           <span class="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse"></span>
           <span>Portal E-Sertifikat • Kamisya 2026</span>
         </div>
-        <h1 id="hero-event-title" class="text-xl sm:text-2xl font-black tracking-tight leading-tight mb-1.5">
+        <h1 id="hero-event-title" class="text-xl sm:text-2xl font-black tracking-tight leading-tight mb-1">
           Kajian Kamisya & Pembinaan AIK 2026
         </h1>
         <p id="hero-event-subtitle" class="text-xs text-slate-300 leading-relaxed max-w-lg mx-auto">
@@ -47,8 +45,8 @@
       </div>
     </section>
 
-    <!-- Input Pencarian (Tinggi Tetap) -->
-    <section class="px-6 sm:px-8 pt-6 pb-4 bg-white shrink-0 border-b border-slate-100">
+    <!-- Form Pencarian NIM (Tinggi Tetap) -->
+    <section class="px-6 sm:px-8 pt-5 pb-4 bg-white shrink-0 border-b border-slate-100">
       <form id="search-form">
         <label for="nim-input" class="block text-[11px] font-extrabold uppercase tracking-wider text-slate-500 mb-2">
           Nomor Induk Mahasiswa (NIM)
@@ -95,10 +93,9 @@
       </form>
     </section>
 
-    <!-- Area Hasil Pencarian (Mengisi Sisa Ruang Container Secara Proporsional Tanpa Mengubah Tinggi) -->
+    <!-- Area Hasil Pencarian (Tinggi Tetap, Konten Menyesuaikan di Dalamnya) -->
     <section id="result-container" class="flex-1 p-6 sm:px-8 flex flex-col justify-center overflow-y-auto bg-slate-50/50">
-      <!-- State Awal -->
-      <div id="empty-state" class="h-full border-2 border-dashed border-slate-200 rounded-2xl p-6 text-center flex flex-col items-center justify-center bg-white/60">
+      <div id="empty-state" class="h-full border-2 border-dashed border-slate-200 rounded-2xl p-6 text-center flex flex-col items-center justify-center bg-white/70">
         <div class="w-12 h-12 rounded-2xl bg-slate-100 text-slate-400 flex items-center justify-center mb-3">
           <svg xmlns="http://www.w3.org/2000/svg" class="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8">
             <path stroke-linecap="round" stroke-linejoin="round" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
@@ -106,7 +103,7 @@
         </div>
         <h2 class="text-sm sm:text-base font-bold text-slate-700 mb-1">Siap Memeriksa Data Mahasiswa</h2>
         <p class="text-xs text-slate-400 max-w-sm mx-auto leading-relaxed mb-4">
-          Ketik NIM Anda pada kolom di atas untuk memeriksa hak penerbitan sertifikat atau melihat rincian kehadiran.
+          Ketik NIM Anda pada kolom di atas untuk memeriksa status sertifikat atau mengecek rincian kehadiran.
         </p>
         <a
           href="https://mkwk.org/rekapan/"
@@ -122,13 +119,24 @@
 
   </main>
 
-  <!-- Toast Notifikasi Ringan -->
+  <!-- Toast Notifikasi -->
   <div id="toast-box" class="fixed bottom-5 right-5 z-50 hidden max-w-sm bg-slate-900 text-white px-4 py-3 rounded-2xl shadow-xl text-xs sm:text-sm font-semibold flex items-center gap-2.5"></div>
 
   <!-- Firebase Modular SDK v11.6.1 -->
   <script type="module">
     import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
-    import { getFirestore, doc, getDoc, updateDoc, increment } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+    import {
+      getFirestore,
+      doc,
+      getDoc,
+      collection,
+      query,
+      where,
+      limit,
+      getDocs,
+      updateDoc,
+      increment
+    } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
 
     const DEFAULT_FIREBASE_CONFIG = {
       apiKey: "AIzaSyAvT4keircd9xT9GFi9tYtJPpqozwMVKMY",
@@ -159,6 +167,7 @@
     let customFontLoadedName = null;
     let activeCanvas = null;
     let currentStudent = null;
+    let currentDocId = null;
 
     function esc(v) {
       return String(v == null ? "" : v).replace(/[&<>"']/g, c => ({
@@ -186,7 +195,7 @@
         document.fonts.add(loaded);
         customFontLoadedName = fontName;
       } catch (err) {
-        console.warn("Font kustom tidak dapat dimuat, menggunakan font fallback:", err);
+        console.warn("Font kustom tidak dapat dimuat:", err);
       }
     }
 
@@ -215,7 +224,7 @@
           }
         }
       } catch (err) {
-        console.warn("Gagal memuat konfigurasi template dari Firestore:", err);
+        console.warn("Gagal memuat konfigurasi template:", err);
       }
     }
 
@@ -275,9 +284,11 @@
       ctx.fillText("Panitia Pelaksana Kajian Kamisya & Pembinaan AIK", w / 2, h - 175);
     }
 
-    // Render Sertifikat di Memori (Off-screen Canvas tanpa ditampilkan sebagai preview)
+    // Render Sertifikat di Memori (Tanpa Menampilkan Preview)
     async function renderCertificateCanvas(student) {
-      await document.fonts.ready;
+      try {
+        await document.fonts.ready;
+      } catch (_) {}
 
       const canvas = document.createElement("canvas");
       const W = 2000;
@@ -295,7 +306,7 @@
           bgDrawn = true;
           break;
         } catch (err) {
-          console.warn("Mencoba sumber gambar berikutnya:", err);
+          console.warn("Fallback ke sumber gambar berikutnya:", err);
         }
       }
 
@@ -352,9 +363,9 @@
         link.click();
         document.body.removeChild(link);
         showToast("Sertifikat PNG berhasil diunduh!");
-        trackDownloadCount(currentStudent.nim);
+        trackDownloadCount();
       } catch (err) {
-        showToast("Gagal mengekspor PNG. Pastikan gambar template mendukung akses lintas-domain.", true);
+        showToast("Gagal mengekspor PNG. Pastikan template tidak terblokir CORS.", true);
       }
     }
 
@@ -370,23 +381,50 @@
         const safeName = (currentStudent.nama || "Mahasiswa").replace(/[^a-zA-Z0-9_-]/g, "_");
         pdf.save(`Sertifikat_${currentStudent.nim}_${safeName}.pdf`);
         showToast("Sertifikat PDF siap cetak berhasil diunduh!");
-        trackDownloadCount(currentStudent.nim);
+        trackDownloadCount();
       } catch (err) {
         showToast("Gagal membuat file PDF.", true);
       }
     }
 
-    async function trackDownloadCount(nim) {
-      if (!nim || currentStudent._counted) return;
+    async function trackDownloadCount() {
+      if (!currentDocId || !currentStudent || currentStudent._counted) return;
       currentStudent._counted = true;
       try {
-        await updateDoc(doc(db, "students", String(nim)), {
+        await updateDoc(doc(db, "students", currentDocId), {
           downloaded: increment(1)
         });
       } catch (_) {}
     }
 
-    // Komponen Tombol Link Portal MKWK (Reusable)
+    // Pencarian Ganda di Firestore (Cek Document ID dulu, lalu fallback ke query field 'nim')
+    async function findStudentByNim(nim) {
+      // 1. Cek langsung sebagai Document ID
+      const directSnap = await getDoc(doc(db, "students", nim));
+      if (directSnap.exists()) {
+        return { id: directSnap.id, data: directSnap.data() };
+      }
+
+      // 2. Fallback: Cari berdasarkan field 'nim' (string atau number)
+      const qStr = query(collection(db, "students"), where("nim", "==", nim), limit(1));
+      const snapStr = await getDocs(qStr);
+      if (!snapStr.empty) {
+        const d = snapStr.docs[0];
+        return { id: d.id, data: d.data() };
+      }
+
+      if (/^\d+$/.test(nim)) {
+        const qNum = query(collection(db, "students"), where("nim", "==", Number(nim)), limit(1));
+        const snapNum = await getDocs(qNum);
+        if (!snapNum.empty) {
+          const d = snapNum.docs[0];
+          return { id: d.id, data: d.data() };
+        }
+      }
+
+      return null;
+    }
+
     function mkwkPortalButtonHTML(variant = "outline") {
       const baseCls = variant === "primary"
         ? "w-full px-4 py-3 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs sm:text-sm font-bold shadow-sm transition-all flex items-center justify-center gap-2"
@@ -405,7 +443,6 @@
       `;
     }
 
-    // Event Listener Form Pencarian
     const searchForm = document.getElementById("search-form");
     const nimInput = document.getElementById("nim-input");
     const clearBtn = document.getElementById("clear-nim-btn");
@@ -434,10 +471,9 @@
       `;
 
       try {
-        const snap = await getDoc(doc(db, "students", nim));
+        const found = await findStudentByNim(nim);
 
-        // 1. Jika Data NIM Tidak Ditemukan
-        if (!snap.exists()) {
+        if (!found) {
           resultContainer.innerHTML = `
             <div class="h-full bg-white rounded-2xl border border-red-200 p-6 flex flex-col justify-between fade-in">
               <div class="flex flex-col items-center text-center my-auto">
@@ -447,7 +483,7 @@
                   </svg>
                 </div>
                 <span class="px-3 py-1 rounded-full bg-red-100 text-red-700 text-[10px] font-black uppercase tracking-wider mb-2">
-                  Sertifikat Tidak Tersedia
+                  Sertifikat Tidak Tersedia • Tidak Berhak
                 </span>
                 <h2 class="text-base sm:text-lg font-extrabold text-slate-900 mb-1">Data NIM Tidak Ditemukan</h2>
                 <p class="text-xs text-slate-500 max-w-md leading-relaxed">
@@ -462,19 +498,26 @@
           return;
         }
 
-        const student = { nim, ...snap.data() };
+        currentDocId = found.id;
+        const student = { nim, ...found.data };
         currentStudent = student;
 
-        const isEligible = student.layak !== false && student.status !== "tidak_layak";
+        // Cek berbagai kemungkinan penamaan field kelayakan di Firestore
+        const statusStr = String(student.status || "").toLowerCase();
+        const isEligible =
+          student.layak !== false &&
+          student.eligible !== false &&
+          statusStr !== "tidak_layak" &&
+          statusStr !== "tidak layak" &&
+          statusStr !== "gagal";
 
-        // 2. Jika Terdaftar Namun Tidak Berhak / Belum Memenuhi Syarat
         if (!isEligible) {
           resultContainer.innerHTML = `
             <div class="h-full bg-white rounded-2xl border border-amber-200 p-6 flex flex-col justify-between fade-in">
               <div>
                 <div class="flex items-center justify-between gap-2 mb-3">
                   <span class="px-3 py-1 rounded-full bg-amber-100 text-amber-800 text-[10px] font-black uppercase tracking-wider">
-                    Tidak Berhak / Belum Terpenuhi
+                    Sertifikat Tidak Tersedia • Tidak Berhak
                   </span>
                   <span class="text-xs font-bold text-slate-400">NIM: ${esc(student.nim)}</span>
                 </div>
@@ -483,7 +526,7 @@
 
                 <div class="mt-4 p-3.5 rounded-xl bg-amber-50 border border-amber-200/80 text-xs text-amber-900 leading-relaxed">
                   <p class="font-bold mb-1">Notifikasi Status Sertifikat:</p>
-                  <p>${esc(student.keterangan || "Sertifikat tidak tersedia karena syarat kehadiran minimal kajian belum terpenuhi.")}</p>
+                  <p>${esc(student.keterangan || student.alasan || "Sertifikat tidak tersedia karena syarat kehadiran minimal kajian belum terpenuhi.")}</p>
                 </div>
               </div>
 
@@ -495,7 +538,7 @@
           return;
         }
 
-        // 3. Jika Layak: Siapkan Canvas di Memori (Tanpa Ditampilkan ke Layar) & Tampilkan Tombol Aksi Terpadu
+        // Siapkan kanvas sertifikat di memori (tersembunyi)
         await renderCertificateCanvas(student);
 
         resultContainer.innerHTML = `
@@ -518,11 +561,11 @@
                 <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5 text-emerald-600 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
                   <path stroke-linecap="round" stroke-linejoin="round" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" />
                 </svg>
-                <span>Dokumen sertifikat resolusi tinggi Anda telah siap diunduh dalam format PDF maupun PNG.</span>
+                <span>Dokumen sertifikat resolusi tinggi Anda siap diunduh dalam format PDF maupun PNG.</span>
               </div>
             </div>
 
-            <!-- Grup Tombol Terpadu: Unduh PDF, Unduh PNG, dan Cek Rincian Presensi MKWK -->
+            <!-- Tombol Terpadu: Unduh PDF, Unduh PNG, dan Cek Rincian Presensi MKWK -->
             <div class="pt-4 border-t border-slate-100 space-y-2.5">
               <div class="grid grid-cols-2 gap-2.5">
                 <button
@@ -557,8 +600,20 @@
         document.getElementById("btn-dl-png").addEventListener("click", downloadPNG);
 
       } catch (err) {
-        console.error(err);
-        showToast("Terjadi kesalahan saat mengambil data dari server.", true);
+        console.error("Detail Error:", err);
+        resultContainer.innerHTML = `
+          <div class="h-full bg-white rounded-2xl border border-red-200 p-6 flex flex-col justify-between fade-in">
+            <div class="my-auto text-center">
+              <h2 class="text-base font-extrabold text-red-600 mb-1">Gagal Memuat Data Server</h2>
+              <p class="text-xs text-slate-500 max-w-md mx-auto leading-relaxed">
+                ${esc(err.message || "Periksa koneksi internet atau aturan akses Firestore Anda.")}
+              </p>
+            </div>
+            <div class="pt-4 border-t border-slate-100">
+              ${mkwkPortalButtonHTML("primary")}
+            </div>
+          </div>
+        `;
       }
     });
 
