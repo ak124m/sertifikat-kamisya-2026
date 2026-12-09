@@ -1,0 +1,1036 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Portal E-Sertifikat Mahasiswa — Unduh Sertifikat Resmi</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Font UI Utama -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <!-- jsPDF & FileSaver untuk Unduh PNG & PDF Siap Cetak di Android, iOS & Desktop -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/FileSaver.js/2.0.5/FileSaver.min.js"></script>
+    <!-- Lucide Icons -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <style>
+        body {
+            font-family: 'Plus Jakarta Sans', sans-serif;
+            background-color: #f8fafc;
+        }
+        .canvas-backdrop {
+            background-image: radial-gradient(#cbd5e1 1px, transparent 1px);
+            background-size: 16px 16px;
+        }
+        @keyframes fadeSlideUp {
+            from {
+                opacity: 0;
+                transform: translateY(12px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+        .animate-result {
+            animation: fadeSlideUp 0.35s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+        }
+    </style>
+</head>
+<body class="text-slate-800 antialiased min-h-screen flex flex-col selection:bg-emerald-100 selection:text-emerald-900">
+
+    <!-- =====================================================================
+         TOP HEADER: IDENTITAS PORTAL & STATUS KONEKSI FIREBASE
+         ===================================================================== -->
+    <header class="bg-white/95 backdrop-blur-md border-b border-slate-200/80 sticky top-0 z-30">
+        <div class="max-w-4xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-3">
+            <!-- Brand Institusi / Acara -->
+            <div class="flex items-center gap-3 min-w-0">
+                <div class="w-10 h-10 rounded-xl bg-slate-900 text-white flex items-center justify-center shrink-0 shadow-xs">
+                    <i data-lucide="award" class="w-5 h-5 text-emerald-400"></i>
+                </div>
+                <div class="truncate">
+                    <h1 id="headerEventName" class="font-extrabold text-sm sm:text-base text-slate-900 tracking-tight truncate">
+                        Portal E-Sertifikat Akademik
+                    </h1>
+                    <p class="text-[11px] text-slate-500 truncate">Sistem Verifikasi & Unduh Sertifikat Mandiri</p>
+                </div>
+            </div>
+
+            <!-- Badge Status Koneksi Firebase / Simulasi -->
+            <button onclick="toggleFirebaseConfigModal()" id="btnConnectionStatus"
+                class="inline-flex items-center gap-2 px-3 py-1.5 rounded-full text-xs font-semibold bg-amber-50 text-amber-800 border border-amber-200/90 hover:bg-amber-100 transition-colors cursor-pointer shrink-0"
+                title="Klik untuk melihat atau menempelkan konfigurasi Firebase Anda">
+                <span id="statusDot" class="w-2 h-2 rounded-full bg-amber-500 animate-pulse"></span>
+                <span id="statusLabel" class="hidden sm:inline">Mode Simulasi (3.000 Data Dummy)</span>
+                <span id="statusLabelMobile" class="sm:hidden">Mode Simulasi</span>
+                <i data-lucide="settings-2" class="w-3.5 h-3.5 opacity-70"></i>
+            </button>
+        </div>
+    </header>
+
+    <!-- =====================================================================
+         KONTEN UTAMA: PENCARIAN NIM & PRATINJAU SERTIFIKAT
+         ===================================================================== -->
+    <main class="flex-1 max-w-4xl w-full mx-auto px-4 sm:px-6 py-6 sm:py-10 space-y-6 sm:space-y-8">
+
+        <!-- KARTU HERO & INPUT PENCARIAN NIM -->
+        <section class="bg-white rounded-3xl border border-slate-200/90 shadow-xl shadow-slate-200/40 overflow-hidden">
+            <!-- Banner Atas -->
+            <div class="bg-gradient-to-br from-slate-900 via-slate-800 to-slate-900 px-6 py-8 sm:px-10 sm:py-10 text-white relative overflow-hidden">
+                <div class="absolute inset-0 opacity-10" style="background-image: radial-gradient(#ffffff 1.5px, transparent 1.5px); background-size: 22px 22px;"></div>
+                <div class="relative z-10 max-w-2xl mx-auto text-center space-y-3">
+                    <div class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-emerald-500/15 border border-emerald-400/30 text-emerald-300 text-[11px] font-bold uppercase tracking-wider">
+                        <i data-lucide="zap" class="w-3.5 h-3.5"></i>
+                        <span>Pencarian Instan &bull; Siap Akses Ribuan Mahasiswa</span>
+                    </div>
+                    <h2 id="heroEventTitle" class="text-2xl sm:text-3xl font-extrabold tracking-tight leading-tight">
+                        Seminar Nasional Teknologi & Inovasi 2026
+                    </h2>
+                    <p class="text-xs sm:text-sm text-slate-300 leading-relaxed">
+                        Masukkan Nomor Induk Mahasiswa (NIM) Anda di bawah ini untuk mengecek status kelayakan dan mengunduh sertifikat resmi beresolusi tinggi langsung dari ponsel maupun komputer.
+                    </p>
+                </div>
+            </div>
+
+            <!-- Form Pencarian NIM -->
+            <div class="p-5 sm:p-8 bg-white">
+                <form id="nimSearchForm" class="max-w-xl mx-auto space-y-4">
+                    <div>
+                        <label for="nimInput" class="block text-xs font-bold uppercase tracking-wider text-slate-500 mb-2">
+                            Nomor Induk Mahasiswa (NIM)
+                        </label>
+                        <div class="flex flex-col sm:flex-row gap-3">
+                            <div class="relative flex-1">
+                                <i data-lucide="id-card" class="w-5 h-5 text-slate-400 absolute left-4 top-1/2 -translate-y-1/2 pointer-events-none"></i>
+                                <input type="text" id="nimInput" inputmode="numeric" autocomplete="off" required
+                                    placeholder="Ketik NIM Anda, misal: 2141720001"
+                                    class="w-full pl-12 pr-10 py-3.5 text-base font-bold font-mono text-slate-900 bg-slate-50 border-2 border-slate-200 rounded-2xl focus:bg-white focus:border-slate-900 focus:ring-4 focus:ring-slate-900/10 outline-none transition-all">
+                                <button type="button" id="btnClearInput" onclick="clearNimInput()"
+                                    class="hidden absolute right-3 top-1/2 -translate-y-1/2 p-1 text-slate-400 hover:text-slate-700 rounded-lg cursor-pointer"
+                                    title="Hapus input">
+                                    <i data-lucide="x-circle" class="w-4 h-4"></i>
+                                </button>
+                            </div>
+                            <button type="submit" id="btnSearchNim"
+                                class="px-6 py-3.5 bg-slate-900 hover:bg-slate-800 active:bg-slate-950 text-white font-bold text-sm rounded-2xl shadow-md transition-all flex items-center justify-center gap-2 cursor-pointer shrink-0">
+                                <i data-lucide="search" class="w-4 h-4 text-emerald-400"></i>
+                                <span>Cek & Tampilkan Sertifikat</span>
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- Chip Uji Coba Instan 1-Klik -->
+                    <div class="pt-1">
+                        <div class="flex flex-wrap items-center gap-1.5 text-xs">
+                            <span class="text-slate-400 font-medium mr-1">Uji coba cepat NIM:</span>
+                            <button type="button" onclick="quickTestNim('2141720001')"
+                                class="px-2.5 py-1 rounded-lg bg-emerald-50 hover:bg-emerald-100 text-emerald-800 border border-emerald-200 font-mono text-[11px] font-semibold transition-colors cursor-pointer">
+                                2141720001 (Terbaik)
+                            </button>
+                            <button type="button" onclick="quickTestNim('2141720002')"
+                                class="px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 border border-slate-200 font-mono text-[11px] font-semibold transition-colors cursor-pointer">
+                                2141720002 (Aktif)
+                            </button>
+                            <button type="button" onclick="quickTestNim('2141720003')"
+                                class="px-2.5 py-1 rounded-lg bg-amber-50 hover:bg-amber-100 text-amber-800 border border-amber-200 font-mono text-[11px] font-semibold transition-colors cursor-pointer">
+                                2141720003 (Tidak Berhak)
+                            </button>
+                            <button type="button" onclick="quickTestNim('9999999999')"
+                                class="px-2.5 py-1 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-800 border border-rose-200 font-mono text-[11px] font-semibold transition-colors cursor-pointer">
+                                9999999999 (Tidak Ada)
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- Indikator FontFace Lock Engine -->
+                    <div class="pt-3 border-t border-slate-100 flex flex-wrap items-center justify-between gap-2 text-[11px]">
+                        <span class="inline-flex items-center gap-1.5 text-slate-500">
+                            <i data-lucide="smartphone" class="w-3.5 h-3.5 text-slate-400"></i>
+                            <span>Kompatibel Android, iOS Safari & Desktop</span>
+                        </span>
+                        <span id="fontEngineBadge" class="inline-flex items-center gap-1.5 font-semibold text-emerald-700 bg-emerald-50 px-2.5 py-0.5 rounded-full border border-emerald-200/70">
+                            <i data-lucide="lock" class="w-3 h-3"></i>
+                            <span id="fontEngineText">Memuat Font Sertifikat...</span>
+                        </span>
+                    </div>
+                </form>
+            </div>
+        </section>
+
+        <!-- =================================================================
+             AREA HASIL PENCARIAN (3 STATE: BERHAK, TIDAK BERHAK, TIDAK DITEMUKAN)
+             ================================================================= -->
+        <div id="resultWrapper" class="hidden">
+
+            <!-- STATE A: BERHAK (VALID) -->
+            <section id="stateEligible" class="hidden animate-result bg-white rounded-3xl border-2 border-emerald-200 shadow-xl shadow-emerald-900/5 overflow-hidden">
+                <!-- Header Hijau Verifikasi -->
+                <div class="bg-gradient-to-r from-emerald-600 to-teal-600 px-6 py-5 text-white flex flex-wrap items-center justify-between gap-4">
+                    <div class="flex items-center gap-3.5">
+                        <div class="w-12 h-12 rounded-2xl bg-white/20 backdrop-blur-xs flex items-center justify-center shrink-0">
+                            <i data-lucide="badge-check" class="w-7 h-7 text-white"></i>
+                        </div>
+                        <div>
+                            <span class="inline-block text-[10px] font-extrabold uppercase tracking-widest bg-white/20 px-2.5 py-0.5 rounded-full mb-1">
+                                Terverifikasi &bull; Berhak Menerima Sertifikat
+                            </span>
+                            <h3 id="resEligibleName" class="text-lg sm:text-xl font-extrabold leading-snug">-</h3>
+                        </div>
+                    </div>
+                    <div class="text-left sm:text-right text-xs text-emerald-50 space-y-0.5 bg-black/10 px-3.5 py-2 rounded-xl">
+                        <div>NIM: <strong id="resEligibleNim" class="font-mono text-white text-sm">-</strong></div>
+                        <div>Predikat: <strong id="resEligiblePredikat" class="text-white">-</strong></div>
+                    </div>
+                </div>
+
+                <!-- Detail Sertifikat & Tombol Unduh -->
+                <div class="p-5 sm:p-8 space-y-6">
+                    <!-- Ringkasan Metadata -->
+                    <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 bg-slate-50 p-4 rounded-2xl border border-slate-200/80 text-xs">
+                        <div>
+                            <span class="text-slate-400 block mb-0.5">Nomor Sertifikat</span>
+                            <strong id="resCertNumber" class="font-mono text-slate-900 font-bold">-</strong>
+                        </div>
+                        <div>
+                            <span class="text-slate-400 block mb-0.5">Status Kelayakan</span>
+                            <span class="inline-flex items-center gap-1 font-bold text-emerald-700">
+                                <i data-lucide="check-circle-2" class="w-3.5 h-3.5"></i>
+                                <span>Memenuhi Syarat</span>
+                            </span>
+                        </div>
+                        <div>
+                            <span class="text-slate-400 block mb-0.5">Waktu Respon Pencarian</span>
+                            <strong id="resQueryLatency" class="font-mono text-slate-700">-</strong>
+                        </div>
+                    </div>
+
+                    <!-- Tombol Download PNG & PDF -->
+                    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 bg-emerald-50/60 p-4 rounded-2xl border border-emerald-200/80">
+                        <div class="text-xs text-slate-600 space-y-0.5">
+                            <p class="font-bold text-slate-900 text-sm">Sertifikat Anda Siap Diunduh</p>
+                            <p>Pilih format <strong>PNG</strong> untuk dibagikan ke media sosial/LinkedIn, atau <strong>PDF (A4)</strong> untuk dicetak.</p>
+                        </div>
+                        <div class="flex flex-wrap items-center gap-2.5 shrink-0">
+                            <button type="button" onclick="downloadCertificateFile('png')" id="btnDownloadPng"
+                                class="flex-1 sm:flex-none px-4 py-3 bg-slate-900 hover:bg-slate-800 active:bg-slate-950 text-white font-bold text-xs rounded-xl shadow-sm transition-all flex items-center justify-center gap-2 cursor-pointer">
+                                <i data-lucide="image" class="w-4 h-4 text-emerald-400"></i>
+                                <span>Download PNG (HD)</span>
+                            </button>
+                            <button type="button" onclick="downloadCertificateFile('pdf')" id="btnDownloadPdf"
+                                class="flex-1 sm:flex-none px-4 py-3 bg-emerald-600 hover:bg-emerald-700 active:bg-emerald-800 text-white font-bold text-xs rounded-xl shadow-sm transition-all flex items-center justify-center gap-2 cursor-pointer">
+                                <i data-lucide="file-text" class="w-4 h-4"></i>
+                                <span>Download PDF (Siap Cetak A4)</span>
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- Pratinjau Kanvas Sertifikat HD -->
+                    <div class="space-y-2">
+                        <div class="flex items-center justify-between text-xs text-slate-500">
+                            <span class="font-semibold flex items-center gap-1.5">
+                                <i data-lucide="eye" class="w-3.5 h-3.5 text-slate-400"></i>
+                                <span>Pratinjau Langsung Sertifikat (2000 &times; 1414 px)</span>
+                            </span>
+                            <span class="text-[11px] font-mono text-slate-400">Anti-Fallback Font Locked</span>
+                        </div>
+                        <div class="canvas-backdrop p-3 sm:p-6 rounded-2xl border border-slate-200 flex items-center justify-center">
+                            <div class="shadow-2xl rounded-lg overflow-hidden border border-slate-300 bg-white max-w-full">
+                                <canvas id="certificateCanvas" class="max-w-full h-auto block"></canvas>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- STATE B: TIDAK BERHAK -->
+            <section id="stateIneligible" class="hidden animate-result bg-white rounded-3xl border-2 border-amber-200 shadow-lg overflow-hidden">
+                <div class="bg-amber-50 px-6 py-4 border-b border-amber-200/80 flex items-center gap-3.5">
+                    <div class="w-11 h-11 rounded-2xl bg-amber-100 text-amber-700 flex items-center justify-center shrink-0">
+                        <i data-lucide="alert-triangle" class="w-6 h-6"></i>
+                    </div>
+                    <div>
+                        <span class="text-[11px] font-extrabold uppercase tracking-wider text-amber-700">Status: Tidak Berhak Menerima Sertifikat</span>
+                        <h3 class="text-base sm:text-lg font-bold text-slate-900">Sertifikat Belum Dapat Diterbitkan</h3>
+                    </div>
+                </div>
+                <div class="p-6 sm:p-8 space-y-5">
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 bg-slate-50 p-4 rounded-2xl border border-slate-200/80 text-sm">
+                        <div>
+                            <span class="text-xs text-slate-500 block">Nama Mahasiswa Terdaftar</span>
+                            <strong id="resIneligibleName" class="text-slate-900 font-bold">-</strong>
+                        </div>
+                        <div>
+                            <span class="text-xs text-slate-500 block">Nomor Induk Mahasiswa</span>
+                            <strong id="resIneligibleNim" class="font-mono text-slate-900">-</strong>
+                        </div>
+                    </div>
+                    <div class="bg-amber-50/80 border border-amber-200 rounded-2xl p-4 text-xs sm:text-sm text-amber-950 flex items-start gap-3 leading-relaxed">
+                        <i data-lucide="info" class="w-5 h-5 text-amber-600 shrink-0 mt-0.5"></i>
+                        <div>
+                            <p class="font-bold">Keterangan / Alasan Status:</p>
+                            <p id="resIneligibleReason" class="text-amber-900 mt-1">-</p>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- STATE C: NIM TIDAK DITEMUKAN -->
+            <section id="stateNotFound" class="hidden animate-result bg-white rounded-3xl border-2 border-rose-200 shadow-lg overflow-hidden">
+                <div class="bg-rose-50 px-6 py-4 border-b border-rose-200/80 flex items-center gap-3.5">
+                    <div class="w-11 h-11 rounded-2xl bg-rose-100 text-rose-700 flex items-center justify-center shrink-0">
+                        <i data-lucide="search-x" class="w-6 h-6"></i>
+                    </div>
+                    <div>
+                        <span class="text-[11px] font-extrabold uppercase tracking-wider text-rose-700">Data Tidak Ditemukan</span>
+                        <h3 class="text-base sm:text-lg font-bold text-slate-900">NIM Tidak Terdaftar dalam Sistem</h3>
+                    </div>
+                </div>
+                <div class="p-6 sm:p-8 space-y-4 text-xs sm:text-sm text-slate-600 leading-relaxed">
+                    <p>
+                        Kami tidak menemukan data mahasiswa dengan NIM <strong id="resNotFoundNim" class="font-mono text-rose-700 bg-rose-50 px-2 py-0.5 rounded border border-rose-200">-</strong> di database penerima sertifikat.
+                    </p>
+                    <ul class="list-disc pl-5 space-y-1 text-slate-600">
+                        <li>Periksa kembali urutan digit NIM Anda (pastikan tanpa spasi atau tanda baca).</li>
+                        <li>Pastikan Anda telah mengisi daftar hadir saat kegiatan berlangsung.</li>
+                        <li>Jika yakin sudah terdaftar namun NIM tidak ditemukan, silakan hubungi panitia pelaksana dengan melampirkan bukti presensi.</li>
+                    </ul>
+                </div>
+            </section>
+
+        </div>
+    </main>
+
+    <!-- =====================================================================
+         FOOTER & INFORMASI ARSITEKTUR FIREBASE
+         ===================================================================== -->
+    <footer class="bg-white border-t border-slate-200 py-5 px-4 mt-auto">
+        <div class="max-w-4xl mx-auto flex flex-col sm:flex-row items-center justify-between gap-3 text-xs text-slate-500">
+            <div class="text-center sm:text-left">
+                <p class="font-semibold text-slate-700">&copy; 2026 Portal E-Sertifikat Akademik</p>
+                <p class="text-[11px] text-slate-400 mt-0.5">
+                    Berpasangan dengan <code class="bg-slate-100 text-slate-700 px-1.5 py-0.5 rounded">admin.html</code> &amp; dilindungi <code class="bg-slate-100 text-slate-700 px-1.5 py-0.5 rounded">firestore.rules</code> (<code class="text-emerald-700">allow get: if true; allow list: if false;</code>).
+                </p>
+            </div>
+            <button type="button" onclick="toggleFirebaseConfigModal()"
+                class="text-xs font-semibold text-slate-600 hover:text-slate-900 underline cursor-pointer shrink-0">
+                Konfigurasi Firebase Cloud
+            </button>
+        </div>
+    </footer>
+
+    <!-- =====================================================================
+         MODAL KONFIGURASI FIREBASE LIVE (OPSIONAL UNTUK PENGUJIAN LANGSUNG)
+         ===================================================================== -->
+    <div id="firebaseModal" class="fixed inset-0 z-50 hidden bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-4">
+        <div class="bg-white rounded-3xl max-w-lg w-full shadow-2xl border border-slate-200 overflow-hidden">
+            <div class="px-6 py-4 bg-slate-900 text-white flex items-center justify-between">
+                <div class="flex items-center gap-2.5">
+                    <i data-lucide="flame" class="w-5 h-5 text-amber-400"></i>
+                    <h3 class="font-bold text-sm sm:text-base">Koneksi Firebase Cloud Firestore</h3>
+                </div>
+                <button type="button" onclick="toggleFirebaseConfigModal()" class="text-slate-400 hover:text-white cursor-pointer">
+                    <i data-lucide="x" class="w-5 h-5"></i>
+                </button>
+            </div>
+            <div class="p-6 space-y-4 text-xs">
+                <div class="bg-slate-50 border border-slate-200 rounded-2xl p-3.5 text-slate-600 leading-relaxed">
+                    Saat ini portal berjalan dalam <strong>Mode Simulasi (3.000 Data Dummy)</strong> agar langsung dapat Anda uji coba. Jika Anda sudah membuat proyek Firebase, tempel objek <code class="bg-white px-1 py-0.5 rounded border">firebaseConfig</code> Anda di bawah atau langsung di dalam kode <code class="bg-white px-1 py-0.5 rounded border">index.html</code>.
+                </div>
+
+                <div>
+                    <label class="block font-bold text-slate-700 mb-1.5">Tempel Konfigurasi Firebase (JSON / Objek Config)</label>
+                    <textarea id="firebaseConfigTextarea" rows="6"
+                        placeholder='{&#10;  "apiKey": "AIzaSy...",&#10;  "authDomain": "proyek-anda.firebaseapp.com",&#10;  "projectId": "proyek-anda",&#10;  "storageBucket": "proyek-anda.appspot.com",&#10;  "messagingSenderId": "123456789",&#10;  "appId": "1:123456789:web:abcdef"&#10;}'
+                        class="w-full p-3 font-mono text-[11px] border border-slate-300 rounded-2xl focus:ring-2 focus:ring-slate-900 outline-none"></textarea>
+                </div>
+
+                <div class="flex flex-wrap items-center justify-between gap-2 pt-2">
+                    <button type="button" onclick="switchToSimulationMode()"
+                        class="px-4 py-2.5 rounded-xl border border-slate-300 hover:bg-slate-50 font-semibold text-slate-700 cursor-pointer">
+                        Gunakan Mode Simulasi
+                    </button>
+                    <button type="button" onclick="applyLiveFirebaseConfig()"
+                        class="px-5 py-2.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-white font-bold cursor-pointer flex items-center gap-1.5">
+                        <i data-lucide="plug-zap" class="w-4 h-4 text-emerald-400"></i>
+                        <span>Hubungkan Firebase Live</span>
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Toast Notifikasi -->
+    <div id="toastNotification" class="fixed bottom-5 right-5 z-50 transform translate-y-24 opacity-0 transition-all duration-300 pointer-events-none">
+        <div class="bg-slate-900 text-white px-4 py-3 rounded-2xl shadow-xl border border-slate-700 flex items-center gap-2.5 text-xs font-semibold">
+            <i data-lucide="check-circle-2" class="w-4 h-4 text-emerald-400 shrink-0"></i>
+            <span id="toastMessage">Notifikasi</span>
+        </div>
+    </div>
+
+    <!-- =====================================================================
+         SCRIPT MODULAR FIREBASE v10+ & FONT-LOCKED CERTIFICATE ENGINE
+         ===================================================================== -->
+    <script type="module">
+        import { initializeApp, deleteApp, getApps } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+        import { getFirestore, doc, getDoc } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+
+        // =================================================================
+        // 1. KONFIGURASI FIREBASE ANDA (ISI DI SINI SAAT DEPLOY KE GITHUB)
+        // =================================================================
+        // Biarkan apiKey kosong ("") untuk menjalankan Mode Simulasi 3.000 Data Dummy.
+        const DEFAULT_FIREBASE_CONFIG = {
+            apiKey: "",
+            authDomain: "",
+            projectId: "",
+            storageBucket: "",
+            messagingSenderId: "",
+            appId: ""
+        };
+
+        // =================================================================
+        // 2. KONFIGURASI FONT & TATA LETAK SERTIFIKAT (DEFAULT / FIRESTORE)
+        // =================================================================
+        // Font WOFF2 langsung dari CDN stabil (dimuat eksplisit via FontFace API
+        // agar hasil render Canvas di Android, iOS Safari & PC 100% identik)
+        let templateSettings = {
+            eventName: "Seminar Nasional Teknologi & Inovasi 2026",
+            templateImageUrl: "", // Kosong = gunakan template vektor HD bawaan
+            width: 2000,
+            height: 1414,
+            fonts: {
+                display: {
+                    family: "CertPlayfair",
+                    url: "https://fonts.gstatic.com/s/playfairdisplay/v37/nuFvD-vYSZviVYUb_rj3ij__anPXJzDwcbmjWBN2PKdFvXDXbtM.woff2"
+                },
+                sans: {
+                    family: "CertMontserrat",
+                    url: "https://fonts.gstatic.com/s/montserrat/v26/JTUHjIg1_i6t8kCHKm4532VJOt5-QNFgpCtr6Hw5aXo.woff2"
+                }
+            },
+            fields: {
+                certNumber: {
+                    visible: true,
+                    prefix: "No. Sertifikat: ",
+                    x: 1000,
+                    y: 430,
+                    fontFamily: "CertMontserrat",
+                    fontSize: 26,
+                    fontWeight: "600",
+                    color: "#64748b",
+                    maxWidth: 1400
+                },
+                nama: {
+                    visible: true,
+                    prefix: "",
+                    x: 1000,
+                    y: 720,
+                    fontFamily: "CertPlayfair",
+                    fontSize: 78,
+                    fontWeight: "700",
+                    color: "#0f172a",
+                    maxWidth: 1620
+                },
+                nim: {
+                    visible: true,
+                    prefix: "NIM: ",
+                    x: 1000,
+                    y: 805,
+                    fontFamily: "CertMontserrat",
+                    fontSize: 30,
+                    fontWeight: "600",
+                    color: "#334155",
+                    maxWidth: 1400
+                },
+                predikat: {
+                    visible: true,
+                    prefix: "Sebagai ",
+                    x: 1000,
+                    y: 895,
+                    fontFamily: "CertMontserrat",
+                    fontSize: 38,
+                    fontWeight: "700",
+                    color: "#047857",
+                    maxWidth: 1500
+                }
+            }
+        };
+
+        // =================================================================
+        // 3. STATE APLIKASI & GENERATOR 3.000 DATA SIMULASI DETERMINISTIK
+        // =================================================================
+        let db = null;
+        let isLiveFirebase = false;
+        let fontsLocked = false;
+        let cachedTemplateImg = null;
+        let currentVerifiedStudent = null;
+
+        const FIRST_NAMES = [
+            "Ahmad", "Siti", "Muhammad", "Putri", "Rizky", "Nadia", "Fajar", "Aulia",
+            "Dimas", "Zahra", "Bagas", "Dewi", "Ilham", "Fitri", "Hendra", "Anisa",
+            "Galih", "Intan", "Bayu", "Rina", "Arif", "Maya", "Yusuf", "Nabila"
+        ];
+        const LAST_NAMES = [
+            "Pratama", "Nurhaliza", "Ramadhan", "Maharani", "Saputra", "Azzahra",
+            "Wicaksono", "Permatasari", "Kurniawan", "Rahmawati", "Hidayat", "Safitri",
+            "Setiawan", "Kusuma", "Nugroho", "Handayani", "Firmansyah", "Lestari"
+        ];
+
+        // Menghasilkan 3.000 data mahasiswa secara instan tanpa membebani memori
+        function getSimulatedStudentByNim(nimInput) {
+            const cleanNim = String(nimInput).trim();
+
+            // 3 Kasus Spesifik untuk Demo 1-Klik
+            if (cleanNim === "2141720001") {
+                return {
+                    nim: "2141720001",
+                    nama: "Dr. (Cand.) Ahmad Fauzi Ramadhan, S.Kom.",
+                    berhak: true,
+                    predikat: "Peserta Terbaik & Pemakalah",
+                    no_sertifikat: "0001/SEMNAS-TI/2026"
+                };
+            }
+            if (cleanNim === "2141720002") {
+                return {
+                    nim: "2141720002",
+                    nama: "Siti Nurhaliza Putri Maharani",
+                    berhak: true,
+                    predikat: "Peserta Aktif",
+                    no_sertifikat: "0002/SEMNAS-TI/2026"
+                };
+            }
+            if (cleanNim === "2141720003") {
+                return {
+                    nim: "2141720003",
+                    nama: "Bagas Prasetyo Wicaksono",
+                    berhak: false,
+                    predikat: "Tidak Memenuhi Syarat",
+                    alasan: "Persentase kehadiran tercatat 50% (syarat minimal kelulusan sertifikat adalah 75% kehadiran serta pengisian kuesioner evaluasi)."
+                };
+            }
+
+            // Rentang 2141720004 s/d 2141723000 (Total 3.000 Mahasiswa)
+            if (/^214172\d{4}$/.test(cleanNim)) {
+                const index = parseInt(cleanNim.slice(6), 10);
+                if (index >= 4 && index <= 3000) {
+                    const fName = FIRST_NAMES[index % FIRST_NAMES.length];
+                    const mName = FIRST_NAMES[(index * 7 + 3) % FIRST_NAMES.length];
+                    const lName = LAST_NAMES[(index * 13 + 5) % LAST_NAMES.length];
+                    const isEligible = index % 9 !== 0; // ~89% Berhak, ~11% Tidak Berhak
+                    const paddedNo = String(index).padStart(4, "0");
+
+                    return {
+                        nim: cleanNim,
+                        nama: `${fName} ${mName} ${lName}`,
+                        berhak: isEligible,
+                        predikat: isEligible ? (index % 15 === 0 ? "Peserta Terbaik" : "Peserta Aktif") : "Tidak Memenuhi Syarat",
+                        no_sertifikat: `${paddedNo}/SEMNAS-TI/2026`,
+                        alasan: isEligible ? "" : "Belum menyelesaikan post-test evaluasi akhir kegiatan sesuai ketentuan panitia."
+                    };
+                }
+            }
+
+            return null;
+        }
+
+        // =================================================================
+        // 4. FONTFACE LOCK ENGINE (KONSISTEN DI ANDROID, IOS & DESKTOP)
+        // =================================================================
+        async function lockCertificateFonts() {
+            const badgeEl = document.getElementById("fontEngineBadge");
+            const textEl = document.getElementById("fontEngineText");
+
+            try {
+                const fontPromises = Object.values(templateSettings.fonts).map(async (f) => {
+                    if (!f || !f.url) return;
+                    const face = new FontFace(f.family, `url(${f.url})`, {
+                        style: "normal",
+                        weight: "100 900"
+                    });
+                    const loadedFace = await face.load();
+                    document.fonts.add(loadedFace);
+                });
+
+                await Promise.all(fontPromises);
+                await document.fonts.ready;
+
+                fontsLocked = true;
+                badgeEl.className = "inline-flex items-center gap-1.5 font-semibold text-emerald-700 bg-emerald-50 px-2.5 py-0.5 rounded-full border border-emerald-200/70";
+                textEl.textContent = "Font Terkunci & Konsisten (Android/iOS/PC)";
+            } catch (err) {
+                console.warn("Gagal memuat font eksternal, menggunakan fallback tipografi:", err);
+                fontsLocked = true;
+                badgeEl.className = "inline-flex items-center gap-1.5 font-semibold text-amber-700 bg-amber-50 px-2.5 py-0.5 rounded-full border border-amber-200/70";
+                textEl.textContent = "Font Sistem Aktif";
+            }
+        }
+
+        // =================================================================
+        // 5. INISIALISASI FIREBASE CLOUD FIRESTORE (EXACT-MATCH GETDOC)
+        // =================================================================
+        async function initFirebaseConnection(configObj) {
+            if (!configObj || !configObj.apiKey || !configObj.projectId) {
+                switchToSimulationMode(false);
+                return;
+            }
+
+            try {
+                // Bersihkan instance lama jika ada
+                const existingApps = getApps();
+                for (const app of existingApps) {
+                    await deleteApp(app);
+                }
+
+                const app = initializeApp(configObj);
+                db = getFirestore(app);
+                isLiveFirebase = true;
+
+                // Ambil konfigurasi template dari Firestore: settings/certificate_template
+                const settingsSnap = await getDoc(doc(db, "settings", "certificate_template"));
+                if (settingsSnap.exists()) {
+                    const remoteData = settingsSnap.data();
+                    if (remoteData.eventName) {
+                        templateSettings.eventName = remoteData.eventName;
+                        document.getElementById("headerEventName").textContent = remoteData.eventName;
+                        document.getElementById("heroEventTitle").textContent = remoteData.eventName;
+                    }
+                    if (remoteData.templateImageUrl) {
+                        templateSettings.templateImageUrl = remoteData.templateImageUrl;
+                        cachedTemplateImg = null;
+                    }
+                    if (remoteData.fields) {
+                        templateSettings.fields = { ...templateSettings.fields, ...remoteData.fields };
+                    }
+                    if (remoteData.customFontUrl) {
+                        templateSettings.fonts.display = {
+                            family: "CertCustomFont",
+                            url: remoteData.customFontUrl
+                        };
+                        templateSettings.fields.nama.fontFamily = "CertCustomFont";
+                        await lockCertificateFonts();
+                    }
+                }
+
+                updateConnectionBadge(true, configObj.projectId);
+                showToast(`Terhubung ke Firebase (${configObj.projectId})`);
+            } catch (error) {
+                console.error("Gagal menghubungkan ke Firebase:", error);
+                showToast("Gagal terhubung ke Firebase. Beralih ke Mode Simulasi.");
+                switchToSimulationMode(false);
+            }
+        }
+
+        function updateConnectionBadge(live, projectId = "") {
+            const btn = document.getElementById("btnConnectionStatus");
+            const dot = document.getElementById("statusDot");
+            const lbl = document.getElementById("statusLabel");
+            const lblMob = document.getElementById("statusLabelMobile");
+
+            if (live) {
+                btn.className = "inline-flex items-center gap-2 px-3 py-1.5 rounded-full text-xs font-semibold bg-emerald-50 text-emerald-800 border border-emerald-200 hover:bg-emerald-100 transition-colors cursor-pointer shrink-0";
+                dot.className = "w-2 h-2 rounded-full bg-emerald-500";
+                lbl.textContent = `Firebase Live (${projectId})`;
+                lblMob.textContent = "Live Cloud";
+            } else {
+                btn.className = "inline-flex items-center gap-2 px-3 py-1.5 rounded-full text-xs font-semibold bg-amber-50 text-amber-800 border border-amber-200/90 hover:bg-amber-100 transition-colors cursor-pointer shrink-0";
+                dot.className = "w-2 h-2 rounded-full bg-amber-500 animate-pulse";
+                lbl.textContent = "Mode Simulasi (3.000 Data Dummy)";
+                lblMob.textContent = "Mode Simulasi";
+            }
+        }
+
+        // =================================================================
+        // 6. PENCARIAN NIM (EXACT-MATCH DOC READ < 50MS)
+        // =================================================================
+        async function searchStudentRecord(rawNim) {
+            const startTime = performance.now();
+            const cleanNim = String(rawNim).trim();
+
+            if (!cleanNim) return;
+
+            const btnSearch = document.getElementById("btnSearchNim");
+            const originalBtnHtml = btnSearch.innerHTML;
+            btnSearch.disabled = true;
+            btnSearch.innerHTML = `<span class="w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin"></span><span>Memverifikasi...</span>`;
+
+            try {
+                let studentData = null;
+
+                if (isLiveFirebase && db) {
+                    // EXACT-MATCH SINGLE DOCUMENT READ: students/{NIM}
+                    // Hemat kuota Firestore (hanya 1 read) dan aman dari scraping seluruh tabel
+                    const studentRef = doc(db, "students", cleanNim);
+                    const snap = await getDoc(studentRef);
+                    if (snap.exists()) {
+                        studentData = { nim: snap.id, ...snap.data() };
+                    }
+                } else {
+                    // Simulasi latensi jaringan ringan (15ms)
+                    await new Promise((r) => setTimeout(r, 15));
+                    studentData = getSimulatedStudentByNim(cleanNim);
+                }
+
+                const elapsedMs = Math.max(1, Math.round(performance.now() - startTime));
+                await renderSearchResultState(cleanNim, studentData, elapsedMs);
+            } catch (err) {
+                console.error("Kesalahan saat mencari NIM:", err);
+                showToast("Terjadi gangguan jaringan saat memeriksa NIM. Silakan coba lagi.");
+            } finally {
+                btnSearch.disabled = false;
+                btnSearch.innerHTML = originalBtnHtml;
+            }
+        }
+
+        async function renderSearchResultState(searchedNim, data, latencyMs) {
+            const wrapper = document.getElementById("resultWrapper");
+            const elEligible = document.getElementById("stateEligible");
+            const elIneligible = document.getElementById("stateIneligible");
+            const elNotFound = document.getElementById("stateNotFound");
+
+            wrapper.classList.remove("hidden");
+            elEligible.classList.add("hidden");
+            elIneligible.classList.add("hidden");
+            elNotFound.classList.add("hidden");
+
+            // STATE C: NIM TIDAK DITEMUKAN
+            if (!data) {
+                currentVerifiedStudent = null;
+                document.getElementById("resNotFoundNim").textContent = searchedNim;
+                elNotFound.classList.remove("hidden");
+                elNotFound.scrollIntoView({ behavior: "smooth", block: "nearest" });
+                return;
+            }
+
+            // STATE B: TIDAK BERHAK
+            if (data.berhak !== true) {
+                currentVerifiedStudent = null;
+                document.getElementById("resIneligibleName").textContent = data.nama || "-";
+                document.getElementById("resIneligibleNim").textContent = data.nim || searchedNim;
+                document.getElementById("resIneligibleReason").textContent =
+                    data.alasan || "Status kepesertaan Anda tercatat belum memenuhi syarat minimum kelulusan atau kehadiran untuk penerbitan sertifikat.";
+                elIneligible.classList.remove("hidden");
+                elIneligible.scrollIntoView({ behavior: "smooth", block: "nearest" });
+                return;
+            }
+
+            // STATE A: BERHAK (VALID)
+            currentVerifiedStudent = {
+                nim: data.nim || searchedNim,
+                nama: data.nama || "Peserta",
+                predikat: data.predikat || "Peserta Aktif",
+                no_sertifikat: data.no_sertifikat || `${searchedNim}/SERT/2026`
+            };
+
+            document.getElementById("resEligibleName").textContent = currentVerifiedStudent.nama;
+            document.getElementById("resEligibleNim").textContent = currentVerifiedStudent.nim;
+            document.getElementById("resEligiblePredikat").textContent = currentVerifiedStudent.predikat;
+            document.getElementById("resCertNumber").textContent = currentVerifiedStudent.no_sertifikat;
+            document.getElementById("resQueryLatency").textContent = `${latencyMs} ms (${isLiveFirebase ? "Firestore Exact-Get" : "Sandbox"})`;
+
+            elEligible.classList.remove("hidden");
+
+            // Pastikan font benar-benar terkunci sebelum menggambar ke Canvas
+            if (!fontsLocked) {
+                await lockCertificateFonts();
+            }
+            await drawCertificateToCanvas(currentVerifiedStudent);
+
+            elEligible.scrollIntoView({ behavior: "smooth", block: "nearest" });
+        }
+
+        // =================================================================
+        // 7. RENDERING SERTIFIKAT HD (2000x1414 PX) & AUTO-FIT TEXT SCALING
+        // =================================================================
+        function loadExternalImage(url) {
+            return new Promise((resolve, reject) => {
+                const img = new Image();
+                img.crossOrigin = "anonymous";
+                img.onload = () => resolve(img);
+                img.onerror = (e) => reject(e);
+                img.src = url;
+            });
+        }
+
+        function drawBuiltInCertificateBackground(ctx, w, h) {
+            // Latar kertas gading premium
+            ctx.fillStyle = "#fffdf9";
+            ctx.fillRect(0, 0, w, h);
+
+            // Ornamen sudut geometris modern (Navy & Emerald Gold)
+            ctx.fillStyle = "#0f172a";
+            ctx.beginPath();
+            ctx.moveTo(0, 0);
+            ctx.lineTo(420, 0);
+            ctx.lineTo(0, 420);
+            ctx.closePath();
+            ctx.fill();
+
+            ctx.fillStyle = "#059669";
+            ctx.beginPath();
+            ctx.moveTo(0, 0);
+            ctx.lineTo(250, 0);
+            ctx.lineTo(0, 250);
+            ctx.closePath();
+            ctx.fill();
+
+            ctx.fillStyle = "#0f172a";
+            ctx.beginPath();
+            ctx.moveTo(w, h);
+            ctx.lineTo(w - 420, h);
+            ctx.lineTo(w, h - 420);
+            ctx.closePath();
+            ctx.fill();
+
+            ctx.fillStyle = "#d97706";
+            ctx.beginPath();
+            ctx.moveTo(w, h);
+            ctx.lineTo(w - 250, h);
+            ctx.lineTo(w, h - 250);
+            ctx.closePath();
+            ctx.fill();
+
+            // Bingkai ganda elegan
+            ctx.strokeStyle = "#0f172a";
+            ctx.lineWidth = 6;
+            ctx.strokeRect(70, 70, w - 140, h - 140);
+
+            ctx.strokeStyle = "#d97706";
+            ctx.lineWidth = 2.5;
+            ctx.strokeRect(88, 88, w - 176, h - 176);
+
+            // Tipografi Judul Statis Sertifikat
+            ctx.textAlign = "center";
+            ctx.textBaseline = "middle";
+
+            ctx.fillStyle = "#059669";
+            ctx.font = `700 26px "${templateSettings.fonts.sans.family}", sans-serif`;
+            ctx.fillText("KEMENTERIAN PENDIDIKAN TINGGI, SAINS, DAN TEKNOLOGI", w / 2, 210);
+
+            ctx.fillStyle = "#0f172a";
+            ctx.font = `700 92px "${templateSettings.fonts.display.family}", serif`;
+            ctx.fillText("SERTIFIKAT PENGHARGAAN", w / 2, 330);
+
+            ctx.fillStyle = "#475569";
+            ctx.font = `500 30px "${templateSettings.fonts.sans.family}", sans-serif`;
+            ctx.fillText("Dengan bangga diberikan kepada:", w / 2, 560);
+
+            // Garis pembatas bawah nama
+            ctx.strokeStyle = "#cbd5e1";
+            ctx.lineWidth = 2;
+            ctx.beginPath();
+            ctx.moveTo(w / 2 - 480, 765);
+            ctx.lineTo(w / 2 + 480, 765);
+            ctx.stroke();
+
+            // Deskripsi Kegiatan
+            ctx.fillStyle = "#334155";
+            ctx.font = `500 28px "${templateSettings.fonts.sans.family}", sans-serif`;
+            ctx.fillText(`Atas partisipasi dan kontribusinya dalam kegiatan`, w / 2, 995);
+
+            ctx.fillStyle = "#0f172a";
+            ctx.font = `700 34px "${templateSettings.fonts.sans.family}", sans-serif`;
+            ctx.fillText(templateSettings.eventName, w / 2, 1050);
+
+            // Area Tanda Tangan & Stempel Verifikasi Digital
+            ctx.fillStyle = "#475569";
+            ctx.font = `600 24px "${templateSettings.fonts.sans.family}", sans-serif`;
+            ctx.fillText("Ketua Panitia Pelaksana,", 560, 1170);
+            ctx.fillText("Dekan / Pimpinan Institusi,", 1440, 1170);
+
+            ctx.strokeStyle = "#0f172a";
+            ctx.lineWidth = 2;
+            ctx.beginPath();
+            ctx.moveTo(390, 1280);
+            ctx.lineTo(730, 1280);
+            ctx.moveTo(1270, 1280);
+            ctx.lineTo(1610, 1280);
+            ctx.stroke();
+
+            ctx.fillStyle = "#0f172a";
+            ctx.font = `700 24px "${templateSettings.fonts.sans.family}", sans-serif`;
+            ctx.fillText("Prof. Dr. Hendra Wijaya, M.T.", 560, 1315);
+            ctx.fillText("Dr. Ratna Kumalasari, M.Kom.", 1440, 1315);
+        }
+
+        function drawAutoScaledText(ctx, text, fieldCfg) {
+            if (!fieldCfg || !fieldCfg.visible || !text) return;
+
+            const fullText = `${fieldCfg.prefix || ""}${text}`;
+            let currentSize = fieldCfg.fontSize;
+            const minSize = 24;
+            const maxWidth = fieldCfg.maxWidth || 1600;
+
+            ctx.textAlign = "center";
+            ctx.textBaseline = "middle";
+            ctx.fillStyle = fieldCfg.color || "#0f172a";
+
+            // Perkecil ukuran font otomatis jika nama mahasiswa sangat panjang
+            while (currentSize > minSize) {
+                ctx.font = `${fieldCfg.fontWeight} ${currentSize}px "${fieldCfg.fontFamily}", serif, sans-serif`;
+                if (ctx.measureText(fullText).width <= maxWidth) break;
+                currentSize -= 2;
+            }
+
+            ctx.fillText(fullText, fieldCfg.x, fieldCfg.y);
+        }
+
+        async function drawCertificateToCanvas(student) {
+            const canvas = document.getElementById("certificateCanvas");
+            const ctx = canvas.getContext("2d");
+
+            canvas.width = templateSettings.width;
+            canvas.height = templateSettings.height;
+
+            // Gambar background eksternal jika dikonfigurasi, atau fallback ke template HD bawaan
+            if (templateSettings.templateImageUrl) {
+                try {
+                    if (!cachedTemplateImg) {
+                        cachedTemplateImg = await loadExternalImage(templateSettings.templateImageUrl);
+                    }
+                    ctx.drawImage(cachedTemplateImg, 0, 0, canvas.width, canvas.height);
+                } catch (e) {
+                    console.warn("Gagal memuat gambar template eksternal, menggunakan template bawaan:", e);
+                    drawBuiltInCertificateBackground(ctx, canvas.width, canvas.height);
+                }
+            } else {
+                drawBuiltInCertificateBackground(ctx, canvas.width, canvas.height);
+            }
+
+            // Render 4 elemen dinamis mahasiswa
+            drawAutoScaledText(ctx, student.no_sertifikat, templateSettings.fields.certNumber);
+            drawAutoScaledText(ctx, student.nama, templateSettings.fields.nama);
+            drawAutoScaledText(ctx, student.nim, templateSettings.fields.nim);
+            drawAutoScaledText(ctx, student.predikat, templateSettings.fields.predikat);
+        }
+
+        // =================================================================
+        // 8. DOWNLOAD MANDIRI PNG (HD) & PDF (SIAP CETAK A4 LANDSCAPE)
+        // =================================================================
+        window.downloadCertificateFile = async function (format) {
+            if (!currentVerifiedStudent) return;
+
+            const canvas = document.getElementById("certificateCanvas");
+            const safeName = currentVerifiedStudent.nama.replace(/[^a-zA-Z0-9]/g, "_").replace(/_+/g, "_");
+            const baseFilename = `Sertifikat_${currentVerifiedStudent.nim}_${safeName}`;
+
+            if (format === "png") {
+                canvas.toBlob((blob) => {
+                    if (!blob) return;
+                    saveAs(blob, `${baseFilename}.png`);
+                    showToast("Sertifikat PNG (HD) berhasil diunduh!");
+                }, "image/png", 1.0);
+            } else if (format === "pdf") {
+                const { jsPDF } = window.jspdf;
+                const pdf = new jsPDF({
+                    orientation: "landscape",
+                    unit: "mm",
+                    format: "a4",
+                    compress: true
+                });
+
+                const imgData = canvas.toDataURL("image/jpeg", 0.96);
+                pdf.addImage(imgData, "JPEG", 0, 0, 297, 210);
+                pdf.save(`${baseFilename}.pdf`);
+                showToast("Sertifikat PDF (A4 Siap Cetak) berhasil diunduh!");
+            }
+        };
+
+        // =================================================================
+        // 9. EVENT HANDLERS UI & MODAL FIREBASE
+        // =================================================================
+        const nimInputEl = document.getElementById("nimInput");
+        const clearBtnEl = document.getElementById("btnClearInput");
+
+        nimInputEl.addEventListener("input", () => {
+            if (nimInputEl.value.trim().length > 0) {
+                clearBtnEl.classList.remove("hidden");
+            } else {
+                clearBtnEl.classList.add("hidden");
+            }
+        });
+
+        document.getElementById("nimSearchForm").addEventListener("submit", (e) => {
+            e.preventDefault();
+            searchStudentRecord(nimInputEl.value);
+        });
+
+        window.quickTestNim = function (sampleNim) {
+            nimInputEl.value = sampleNim;
+            clearBtnEl.classList.remove("hidden");
+            searchStudentRecord(sampleNim);
+        };
+
+        window.clearNimInput = function () {
+            nimInputEl.value = "";
+            clearBtnEl.classList.add("hidden");
+            document.getElementById("resultWrapper").classList.add("hidden");
+            nimInputEl.focus();
+        };
+
+        window.toggleFirebaseConfigModal = function () {
+            const modal = document.getElementById("firebaseModal");
+            modal.classList.toggle("hidden");
+        };
+
+        window.switchToSimulationMode = function (notify = true) {
+            isLiveFirebase = false;
+            db = null;
+            updateConnectionBadge(false);
+            if (notify) {
+                document.getElementById("firebaseModal").classList.add("hidden");
+                showToast("Berjalan dalam Mode Simulasi (3.000 Data Dummy)");
+            }
+        };
+
+        window.applyLiveFirebaseConfig = async function () {
+            const rawText = document.getElementById("firebaseConfigTextarea").value.trim();
+            if (!rawText) {
+                showToast("Silakan tempel objek konfigurasi Firebase terlebih dahulu.");
+                return;
+            }
+            try {
+                // Mendukung format JSON maupun JS object literal sederhana
+                const normalizedJson = rawText
+                    .replace(/([{,]\s*)([a-zA-Z0-9_]+)\s*:/g, '$1"$2":')
+                    .replace(/'/g, '"');
+                const parsed = JSON.parse(normalizedJson);
+                document.getElementById("firebaseModal").classList.add("hidden");
+                await initFirebaseConnection(parsed);
+            } catch (e) {
+                showToast("Format konfigurasi tidak valid. Pastikan format JSON benar.");
+            }
+        };
+
+        function showToast(msg) {
+            const toast = document.getElementById("toastNotification");
+            const msgEl = document.getElementById("toastMessage");
+            msgEl.textContent = msg;
+            toast.classList.remove("translate-y-24", "opacity-0");
+            clearTimeout(window._toastTimer);
+            window._toastTimer = setTimeout(() => {
+                toast.classList.add("translate-y-24", "opacity-0");
+            }, 3200);
+        }
+
+        // =================================================================
+        // 10. BOOTSTRAP AWAL SAAT HALAMAN DIBUKA
+        // =================================================================
+        window.addEventListener("DOMContentLoaded", async () => {
+            lucide.createIcons();
+            await lockCertificateFonts();
+            await initFirebaseConnection(DEFAULT_FIREBASE_CONFIG);
+
+            // Mendukung parameter URL langsung, misal: index.html?nim=2141720001
+            const urlParams = new URLSearchParams(window.location.search);
+            const prefilledNim = urlParams.get("nim");
+            if (prefilledNim) {
+                nimInputEl.value = prefilledNim;
+                clearBtnEl.classList.remove("hidden");
+                searchStudentRecord(prefilledNim);
+            }
+        });
+    </script>
+</body>
+</html>
