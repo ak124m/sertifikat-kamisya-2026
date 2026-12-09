@@ -93,7 +93,7 @@
       </form>
     </section>
 
-    <!-- Area Hasil Pencarian (Tinggi Tetap, Konten Menyesuaikan di Dalamnya) -->
+    <!-- Area Hasil Pencarian (Tinggi Tetap, Tanpa Preview Sertifikat) -->
     <section id="result-container" class="flex-1 p-6 sm:px-8 flex flex-col justify-center overflow-y-auto bg-slate-50/50">
       <div id="empty-state" class="h-full border-2 border-dashed border-slate-200 rounded-2xl p-6 text-center flex flex-col items-center justify-center bg-white/70">
         <div class="w-12 h-12 rounded-2xl bg-slate-100 text-slate-400 flex items-center justify-center mb-3">
@@ -284,6 +284,20 @@
       ctx.fillText("Panitia Pelaksana Kajian Kamisya & Pembinaan AIK", w / 2, h - 175);
     }
 
+    // Normalisasi nama kolom dari Firestore (mendukung kapitalisasi sesuai tabel: NIM, Nama, Berhak, Predikat, No_Sertifikat)
+    function normalizeStudentRecord(nimInput, raw) {
+      return {
+        nim: String(raw.NIM ?? raw.nim ?? nimInput).trim(),
+        nama: String(raw.Nama ?? raw.nama ?? "").trim(),
+        berhak: String(raw.Berhak ?? raw.berhak ?? raw.status ?? "").trim(),
+        predikat: String(raw.Predikat ?? raw.predikat ?? "").trim(),
+        no_sertifikat: String(raw.No_Sertifikat ?? raw.no_sertifikat ?? raw.noSertifikat ?? "").trim(),
+        keterangan: String(raw.Keterangan ?? raw.keterangan ?? raw.alasan ?? "").trim(),
+        prodi: String(raw.Prodi ?? raw.prodi ?? "").trim(),
+        layakFlag: raw.layak
+      };
+    }
+
     // Render Sertifikat di Memori (Tanpa Menampilkan Preview)
     async function renderCertificateCanvas(student) {
       try {
@@ -341,8 +355,8 @@
       if (student.no_sertifikat) {
         drawField(student.no_sertifikat, templateConfig.nomorConfig, false);
       }
-      drawField(student.nama || "", templateConfig.nameConfig, true);
-      drawField(`NIM: ${student.nim || ""}`, templateConfig.nimConfig, false);
+      drawField(student.nama, templateConfig.nameConfig, true);
+      drawField(`NIM: ${student.nim}`, templateConfig.nimConfig, false);
       if (student.predikat) {
         drawField(student.predikat, templateConfig.predikatConfig, false);
       }
@@ -392,12 +406,12 @@
       currentStudent._counted = true;
       try {
         await updateDoc(doc(db, "students", currentDocId), {
-          downloaded: increment(1)
+          Jumlah_Unduhan: increment(1)
         });
       } catch (_) {}
     }
 
-    // Pencarian Ganda di Firestore (Cek Document ID dulu, lalu fallback ke query field 'nim')
+    // Pencarian Multi-Format di Firestore (Document ID, field 'NIM', maupun field 'nim')
     async function findStudentByNim(nim) {
       // 1. Cek langsung sebagai Document ID
       const directSnap = await getDoc(doc(db, "students", nim));
@@ -405,19 +419,24 @@
         return { id: directSnap.id, data: directSnap.data() };
       }
 
-      // 2. Fallback: Cari berdasarkan field 'nim' (string atau number)
-      const qStr = query(collection(db, "students"), where("nim", "==", nim), limit(1));
-      const snapStr = await getDocs(qStr);
-      if (!snapStr.empty) {
-        const d = snapStr.docs[0];
-        return { id: d.id, data: d.data() };
-      }
+      const colRef = collection(db, "students");
+      const candidates = [
+        query(colRef, where("NIM", "==", nim), limit(1)),
+        query(colRef, where("nim", "==", nim), limit(1))
+      ];
 
       if (/^\d+$/.test(nim)) {
-        const qNum = query(collection(db, "students"), where("nim", "==", Number(nim)), limit(1));
-        const snapNum = await getDocs(qNum);
-        if (!snapNum.empty) {
-          const d = snapNum.docs[0];
+        const numVal = Number(nim);
+        candidates.push(
+          query(colRef, where("NIM", "==", numVal), limit(1)),
+          query(colRef, where("nim", "==", numVal), limit(1))
+        );
+      }
+
+      for (const q of candidates) {
+        const snap = await getDocs(q);
+        if (!snap.empty) {
+          const d = snap.docs[0];
           return { id: d.id, data: d.data() };
         }
       }
@@ -499,17 +518,16 @@
         }
 
         currentDocId = found.id;
-        const student = { nim, ...found.data };
+        const student = normalizeStudentRecord(nim, found.data);
         currentStudent = student;
 
-        // Cek berbagai kemungkinan penamaan field kelayakan di Firestore
-        const statusStr = String(student.status || "").toLowerCase();
+        // Evaluasi kolom "Berhak" (bernilai "Berhak" jika lolos)
+        const berhakLower = student.berhak.toLowerCase();
         const isEligible =
-          student.layak !== false &&
-          student.eligible !== false &&
-          statusStr !== "tidak_layak" &&
-          statusStr !== "tidak layak" &&
-          statusStr !== "gagal";
+          student.layakFlag === true ||
+          berhakLower === "berhak" ||
+          berhakLower === "layak" ||
+          berhakLower === "ya";
 
         if (!isEligible) {
           resultContainer.innerHTML = `
@@ -526,7 +544,7 @@
 
                 <div class="mt-4 p-3.5 rounded-xl bg-amber-50 border border-amber-200/80 text-xs text-amber-900 leading-relaxed">
                   <p class="font-bold mb-1">Notifikasi Status Sertifikat:</p>
-                  <p>${esc(student.keterangan || student.alasan || "Sertifikat tidak tersedia karena syarat kehadiran minimal kajian belum terpenuhi.")}</p>
+                  <p>${esc(student.keterangan || "Sertifikat tidak tersedia karena syarat kehadiran minimal kajian belum terpenuhi.")}</p>
                 </div>
               </div>
 
@@ -547,7 +565,7 @@
               <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
                 <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-emerald-100 text-emerald-800 text-[10px] font-black uppercase tracking-wider">
                   <svg xmlns="http://www.w3.org/2000/svg" class="w-3.5 h-3.5" viewBox="0 0 20 20" fill="currentColor"><path fill-rule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zm3.707-9.293a1 1 0 00-1.414-1.414L9 10.586 7.707 9.293a1 1 0 00-1.414 1.414l2 2a1 1 0 001.414 0l4-4z" clip-rule="evenodd" /></svg>
-                  Sertifikat Tersedia • Terverifikasi
+                  Sertifikat Tersedia • ${esc(student.berhak || "Berhak")}
                 </span>
                 ${student.predikat ? `<span class="px-2.5 py-1 rounded-lg bg-slate-100 text-slate-700 text-[11px] font-bold">${esc(student.predikat)}</span>` : ""}
               </div>
