@@ -384,7 +384,7 @@
         drawField(student.no_sertifikat, templateConfig.nomorConfig, false);
       }
       drawField(student.nama || "", templateConfig.nameConfig, true);
-      drawField(`NIM: ${student.nim || ""}`, templateConfig.nimConfig, false);
+      drawField(`${student.nim || ""}`, templateConfig.nimConfig, false);
       if (student.predikat) {
         drawField(student.predikat, templateConfig.predikatConfig, false);
       }
