@@ -115,7 +115,7 @@
       <!-- Tab Navigasi -->
       <div class="max-w-7xl mx-auto px-4 sm:px-6 flex gap-2 pb-3 overflow-x-auto">
         <button data-tab="students" class="tab-btn px-4 py-2 rounded-xl text-xs font-bold bg-emerald-600 text-white transition-all cursor-pointer shrink-0">
-          Data Mahasiswa & Kelayakan
+          Data Mahasiswa & Filter Anti-Duplikat
         </button>
         <button data-tab="designer" class="tab-btn px-4 py-2 rounded-xl text-xs font-bold bg-slate-800 text-slate-300 hover:bg-slate-700 transition-all cursor-pointer shrink-0">
           Desain Template & Font Sertifikat
@@ -126,12 +126,30 @@
     <!-- Konten Tab 1: Manajemen Data Mahasiswa -->
     <main id="tab-students" class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 py-6 space-y-6">
 
+      <!-- Banner Peringatan Jika Terdeteksi Data Duplikat di Database -->
+      <div id="duplicate-alert-banner" class="hidden bg-amber-50 border-2 border-amber-300 rounded-2xl p-4 sm:p-5 flex flex-wrap items-center justify-between gap-4 shadow-xs">
+        <div class="flex items-start gap-3">
+          <div class="w-10 h-10 rounded-xl bg-amber-500 text-white flex items-center justify-center shrink-0">
+            <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.2"><path stroke-linecap="round" stroke-linejoin="round" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z" /></svg>
+          </div>
+          <div>
+            <h3 class="text-sm font-black text-amber-950" id="duplicate-alert-title">Terdeteksi Data Duplikat di Database!</h3>
+            <p class="text-xs text-amber-800 mt-0.5 leading-relaxed" id="duplicate-alert-desc">
+              Ditemukan dokumen dengan NIM ganda (perbedaan spasi, tanda petik, atau karakter). Gunakan tombol pembersih di samping untuk menyatukan dan menghapus entri ganda secara otomatis.
+            </p>
+          </div>
+        </div>
+        <button id="clean-duplicates-banner-btn" class="px-4 py-2.5 rounded-xl bg-amber-600 hover:bg-amber-700 text-white text-xs font-extrabold shadow-sm transition-all cursor-pointer shrink-0">
+          Bersihkan & Satukan Data Duplikat Sekarang
+        </button>
+      </div>
+
       <!-- Kartu Statistik -->
       <div class="grid grid-cols-2 lg:grid-cols-4 gap-4">
         <div class="bg-white p-5 rounded-2xl border border-slate-200/90 shadow-sm">
-          <p class="text-xs font-bold text-slate-400">Total Mahasiswa Terdaftar</p>
+          <p class="text-xs font-bold text-slate-400">Total Dokumen Tercatat</p>
           <p id="stat-total" class="text-2xl sm:text-3xl font-black text-slate-900 mt-1">0</p>
-          <p class="text-[11px] text-slate-400 mt-1">Koleksi students/{nim}</p>
+          <p id="stat-unique-info" class="text-[11px] text-slate-500 font-semibold mt-1">0 NIM unik bersih</p>
         </div>
         <div class="bg-white p-5 rounded-2xl border border-slate-200/90 shadow-sm">
           <p class="text-xs font-bold text-slate-400">Status Berhak Unduh</p>
@@ -150,13 +168,16 @@
         </div>
       </div>
 
-      <!-- Panel Import Massal & Utilitas Backup (Tanpa Generator Dummy) -->
+      <!-- Panel Import Massal Anti-Duplikat & Utilitas Backup -->
       <div class="grid grid-cols-1 lg:grid-cols-3 gap-5">
         <div class="lg:col-span-2 bg-white p-6 rounded-2xl border border-slate-200/90 shadow-sm">
           <div class="flex flex-wrap items-center justify-between gap-3 mb-4">
             <div>
-              <h2 class="text-sm font-black text-slate-900">Import Massal dari Spreadsheet / CSV</h2>
-              <p class="text-xs text-slate-500">Otomatis dipecah per 500 dokumen (Chunked Batch Write Firestore)</p>
+              <div class="flex items-center gap-2">
+                <h2 class="text-sm font-black text-slate-900">Import Massal dari Spreadsheet / CSV</h2>
+                <span class="px-2 py-0.5 rounded-md bg-emerald-50 border border-emerald-200 text-emerald-700 text-[10px] font-extrabold">Filter Anti-Duplikat Aktif</span>
+              </div>
+              <p class="text-xs text-slate-500 mt-0.5">Otomatis menormalisasi NIM & memfilter duplikasi sebelum masuk ke Firestore.</p>
             </div>
             <button id="download-sample-csv" class="px-3.5 py-2 rounded-xl bg-emerald-50 hover:bg-emerald-100 border border-emerald-200 text-emerald-700 text-xs font-bold cursor-pointer">
               Unduh Template CSV
@@ -172,7 +193,7 @@
             <label class="flex flex-col items-center justify-center p-6 border-2 border-dashed border-slate-300 hover:border-emerald-500 rounded-2xl cursor-pointer bg-slate-50/70 transition-all">
               <svg xmlns="http://www.w3.org/2000/svg" class="w-8 h-8 text-emerald-600 mb-2" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M7 16a4 4 0 01-.88-7.903A5 5 0 1115.9 6L16 6a5 5 0 011 9.9M15 13l-3-3m0 0l-3 3m3-3v12" /></svg>
               <span class="text-xs font-bold text-slate-700">Klik untuk memilih file .CSV (Mendukung 5.000+ baris)</span>
-              <span class="text-[11px] text-slate-400 mt-1">Kolom: NIM, Nama, Berhak, Predikat, No_Sertifikat, Alasan_Kendala, Rekap_Kehadiran</span>
+              <span class="text-[11px] text-slate-400 mt-1">Kolom: NIM, Nama, Status, Predikat, No_Sertifikat, Alasan_Kendala, Rekap_Kehadiran</span>
               <input type="file" id="csv-file-input" accept=".csv,.txt" class="hidden" />
             </label>
           </div>
@@ -180,14 +201,14 @@
           <div id="import-paste-area" class="hidden space-y-3">
             <textarea id="csv-paste-input" rows="4" placeholder="Tempel baris dari Excel/Google Sheets di sini (pisahkan dengan Tab atau Koma)..." class="w-full p-3.5 bg-slate-50 border border-slate-200 rounded-xl text-xs font-mono focus:bg-white focus:outline-none"></textarea>
             <button id="process-paste-btn" class="px-5 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold cursor-pointer">
-              Proses & Unggah ke Cloud
+              Periksa & Filter Data Sebelum Unggah
             </button>
           </div>
 
-          <!-- Progress Bar Import -->
+          <!-- Progress Bar Import / Pembersihan -->
           <div id="import-progress-box" class="hidden mt-4 p-4 rounded-xl bg-slate-50 border border-slate-200">
             <div class="flex justify-between text-xs font-bold text-slate-700 mb-1.5">
-              <span id="import-progress-label">Mengunggah ke Firestore...</span>
+              <span id="import-progress-label">Memproses data ke Firestore...</span>
               <span id="import-progress-pct">0%</span>
             </div>
             <div class="w-full h-2.5 bg-slate-200 rounded-full overflow-hidden">
@@ -196,20 +217,24 @@
           </div>
         </div>
 
-        <!-- Panel Backup & Sinkronisasi -->
+        <!-- Panel Pembersihan Duplikat & Backup -->
         <div class="bg-white p-6 rounded-2xl border border-slate-200/90 shadow-sm flex flex-col justify-between">
           <div>
-            <h2 class="text-sm font-black text-slate-900">Backup & Sinkronisasi Database</h2>
+            <h2 class="text-sm font-black text-slate-900">Utilitas Kebersihan & Backup Data</h2>
             <p class="text-xs text-slate-500 mt-1 leading-relaxed">
-              Unduh salinan seluruh data mahasiswa ke file CSV kapan saja atau muat ulang data terbaru dari Cloud Firestore.
+              Pindai database untuk menghapus NIM ganda atau unduh salinan seluruh data bersih ke file CSV.
             </p>
           </div>
           <div class="space-y-2.5 mt-5">
-            <button id="export-csv-btn" class="w-full py-3 px-4 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold flex items-center justify-center gap-2 cursor-pointer">
+            <button id="clean-duplicates-btn" class="w-full py-2.5 px-4 rounded-xl bg-amber-50 hover:bg-amber-100 border border-amber-200 text-amber-800 text-xs font-extrabold flex items-center justify-center gap-2 cursor-pointer">
+              <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4 text-amber-600" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.2"><path stroke-linecap="round" stroke-linejoin="round" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" /></svg>
+              <span>Bersihkan Data Duplikat</span>
+            </button>
+            <button id="export-csv-btn" class="w-full py-2.5 px-4 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold flex items-center justify-center gap-2 cursor-pointer">
               <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4 text-emerald-400" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4" /></svg>
               <span>Export Backup CSV</span>
             </button>
-            <button id="reload-data-btn" class="w-full py-3 px-4 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold flex items-center justify-center gap-2 cursor-pointer">
+            <button id="reload-data-btn" class="w-full py-2.5 px-4 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold flex items-center justify-center gap-2 cursor-pointer">
               <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" /></svg>
               <span>Muat Ulang Data Cloud</span>
             </button>
@@ -231,6 +256,7 @@
               <option value="all">Semua Status</option>
               <option value="eligible">Berhak Unduh</option>
               <option value="ineligible">Belum / Tidak Berhak</option>
+              <option value="duplicate">Terindikasi Duplikat</option>
             </select>
             <select id="table-page-size" class="px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-xs font-bold text-slate-700">
               <option value="25">25 / hal</option>
@@ -299,14 +325,14 @@
               <textarea id="cfg-event-subtitle" rows="2" class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-xs font-medium"></textarea>
             </div>
 
-            <!-- Upload File Gambar Template Langsung (Solusi Anti-Gagal CORS) -->
+            <!-- Upload File Gambar Template Langsung -->
             <div class="p-4 rounded-2xl bg-emerald-50/70 border border-emerald-200 space-y-2.5">
               <div class="flex items-center justify-between">
                 <label class="block text-xs font-black text-emerald-900">Unggah File Desain Sertifikat (PNG / JPG)</label>
                 <button type="button" id="clear-template-img-btn" class="text-[11px] font-bold text-red-600 hover:underline cursor-pointer">Hapus Gambar</button>
               </div>
               <p class="text-[11px] text-emerald-800 leading-relaxed">
-                Pilih file gambar desain sertifikat kosong dari komputer Anda. Sistem akan otomatis mengoptimalkan resolusinya dan menyimpannya ke Cloud agar langsung muncul di halaman mahasiswa.
+                Pilih file gambar desain sertifikat kosong dari komputer Anda. Sistem akan otomatis mengoptimalkan resolusinya (< 800 KB) dan menyimpannya ke Cloud.
               </p>
               <input type="file" id="template-file-upload" accept="image/png,image/jpeg,image/webp" class="block w-full text-xs text-slate-600 file:mr-3 file:py-2 file:px-4 file:rounded-xl file:border-0 file:text-xs file:font-bold file:bg-emerald-600 file:text-white hover:file:bg-emerald-700 cursor-pointer" />
               <div id="template-upload-status" class="text-[11px] font-bold text-emerald-700"></div>
@@ -315,6 +341,7 @@
             <div>
               <label class="block text-xs font-bold text-slate-700 mb-1">Atau Path Relatif GitHub / URL Gambar (Opsional)</label>
               <input type="text" id="cfg-template-url" placeholder="Contoh: ./template.png" class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-xs font-mono" />
+              <p id="template-url-status" class="text-[11px] font-bold mt-1 hidden"></p>
             </div>
 
             <div class="grid grid-cols-2 gap-3">
@@ -328,7 +355,7 @@
               </div>
               <div>
                 <label class="block text-xs font-bold text-slate-700 mb-1">Path Font Kustom (.ttf)</label>
-                <input type="text" id="cfg-font-url" placeholder="Opsional: ./font.ttf" class="w-full px-3 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-xs font-mono" />
+                <input type="text" id="cfg-font-url" placeholder="Opsional: ./font.ttf" class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-xs font-mono" />
               </div>
             </div>
           </div>
@@ -350,10 +377,10 @@
               </div>
             </div>
 
-            <!-- NIM Mahasiswa -->
+            <!-- NIM Mahasiswa (Tanpa Awalan "NIM:") -->
             <div class="p-3.5 rounded-xl bg-slate-50 border border-slate-200/80 space-y-2">
               <div class="flex justify-between items-center">
-                <span class="text-xs font-black text-slate-800">2. NIM Mahasiswa</span>
+                <span class="text-xs font-black text-slate-800">2. Angka NIM (Tanpa Awalan "NIM:")</span>
                 <input type="color" id="cfg-nim-color" value="#334155" class="w-6 h-6 rounded cursor-pointer border-0" />
               </div>
               <div class="grid grid-cols-3 gap-2 text-[11px]">
@@ -416,6 +443,70 @@
   </div>
 
   <!-- ======================================================================= -->
+  <!-- MODAL KONFIRMASI PRA-IMPOR & FILTER ANTI-DUPLIKAT (3 MODE)              -->
+  <!-- ======================================================================= -->
+  <div id="pre-import-modal" class="fixed inset-0 z-50 hidden bg-slate-900/65 backdrop-blur-xs flex items-center justify-center p-4">
+    <div class="bg-white w-full max-w-xl rounded-[2rem] shadow-2xl border border-slate-200 overflow-hidden">
+      <div class="px-6 py-4 bg-slate-900 text-white flex items-center justify-between">
+        <div>
+          <h3 class="text-sm font-black">Analisis & Filter Pra-Impor Data Mahasiswa</h3>
+          <p class="text-[11px] text-slate-400">Pemeriksaan otomatis duplikasi NIM sebelum ditulis ke Firestore</p>
+        </div>
+        <button id="close-preimport-btn" class="text-slate-400 hover:text-white text-lg font-bold cursor-pointer">✕</button>
+      </div>
+
+      <div class="p-6 space-y-5">
+        <!-- Ringkasan Statistik File -->
+        <div class="grid grid-cols-2 sm:grid-cols-3 gap-3 text-center">
+          <div class="p-3 rounded-xl bg-slate-50 border border-slate-200">
+            <p class="text-[10px] font-extrabold uppercase text-slate-400">Total Baris Terbaca</p>
+            <p id="pi-total-raw" class="text-xl font-black text-slate-800 mt-0.5">0</p>
+          </div>
+          <div class="p-3 rounded-xl bg-emerald-50 border border-emerald-200">
+            <p class="text-[10px] font-extrabold uppercase text-emerald-600">NIM Unik Valid</p>
+            <p id="pi-unique-valid" class="text-xl font-black text-emerald-700 mt-0.5">0</p>
+          </div>
+          <div class="p-3 rounded-xl bg-amber-50 border border-amber-200 col-span-2 sm:col-span-1">
+            <p class="text-[10px] font-extrabold uppercase text-amber-600">Duplikat di File Dibuang</p>
+            <p id="pi-file-dups" class="text-xl font-black text-amber-700 mt-0.5">0</p>
+          </div>
+        </div>
+
+        <div class="p-4 rounded-2xl bg-slate-50 border border-slate-200 space-y-2 text-xs">
+          <div class="flex justify-between">
+            <span class="font-semibold text-slate-600">NIM Baru (Belum ada di Database):</span>
+            <span id="pi-new-count" class="font-black text-emerald-600">0 mahasiswa</span>
+          </div>
+          <div class="flex justify-between">
+            <span class="font-semibold text-slate-600">NIM Sudah Ada di Database (Tumpang Tindih):</span>
+            <span id="pi-existing-count" class="font-black text-blue-600">0 mahasiswa</span>
+          </div>
+        </div>
+
+        <!-- 3 Pilihan Mode Eksekusi -->
+        <div class="space-y-2.5">
+          <p class="text-xs font-black text-slate-800">Pilih Mode Impor ke Database:</p>
+
+          <button type="button" data-import-mode="skip" class="import-exec-btn w-full p-3.5 rounded-2xl border-2 border-emerald-500 bg-emerald-50/60 hover:bg-emerald-100/70 text-left transition-all cursor-pointer">
+            <p class="text-xs font-black text-emerald-900">1. Lewati NIM yang Sudah Ada (Skip Duplicates)</p>
+            <p class="text-[11px] text-emerald-700 mt-0.5">Hanya menambahkan mahasiswa baru. Data mahasiswa lama tidak diubah dan tidak digandakan.</p>
+          </button>
+
+          <button type="button" data-import-mode="update" class="import-exec-btn w-full p-3.5 rounded-2xl border border-slate-200 bg-white hover:bg-slate-50 text-left transition-all cursor-pointer">
+            <p class="text-xs font-black text-slate-900">2. Perbarui / Timpa Data Lama (Update Existing)</p>
+            <p class="text-[11px] text-slate-500 mt-0.5">Menambahkan NIM baru sekaligus memperbarui status/predikat NIM lama tanpa membuat dokumen ganda.</p>
+          </button>
+
+          <button type="button" data-import-mode="replace" class="import-exec-btn w-full p-3.5 rounded-2xl border border-red-200 bg-red-50/50 hover:bg-red-100/60 text-left transition-all cursor-pointer">
+            <p class="text-xs font-black text-red-900">3. Ganti Semua Data (Replace All — Reset Total)</p>
+            <p class="text-[11px] text-red-700 mt-0.5">Menghapus seluruh data lama di database terlebih dahulu, lalu mengisi ulang murni dari file ini.</p>
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ======================================================================= -->
   <!-- MODAL TAMBAH / EDIT DATA MAHASISWA                                      -->
   <!-- ======================================================================= -->
   <div id="student-modal" class="fixed inset-0 z-50 hidden bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-4">
@@ -427,7 +518,7 @@
       <form id="student-modal-form" class="p-6 space-y-4 max-h-[82vh] overflow-y-auto">
         <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
           <div>
-            <label class="block text-xs font-bold text-slate-700 mb-1">NIM (Wajib)</label>
+            <label class="block text-xs font-bold text-slate-700 mb-1">NIM (Otomatis Dinormalisasi)</label>
             <input type="text" id="m-nim" required class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-xs font-bold" />
           </div>
           <div>
@@ -504,10 +595,11 @@
     let currentPage = 1;
     let pageSize = 25;
     let isEditMode = false;
+    let pendingImportData = null;
 
     let templateConfig = {
       eventTitle: "Kajian Kamisya & Pembinaan AIK 2026",
-      eventSubtitle: "Masukkan Nomor Induk Mahasiswa (NIM) Anda di bawah ini untuk mengecek status kelayakan, melihat rekap kehadiran kajian, dan mengunduh sertifikat resmi beresolusi tinggi.",
+      eventSubtitle: "Masukkan Nomor Induk Mahasiswa (NIM) Anda untuk mengecek status kelayakan, rincian kehadiran kajian, dan mengunduh sertifikat resmi.",
       templateUrl: "",
       templateBase64: "",
       fontUrl: "",
@@ -517,6 +609,11 @@
       predikatConfig: { x: 50, y: 63, fontSize: 32, color: "#047857", fontWeight: "700", align: "center" },
       nomorConfig: { x: 50, y: 36, fontSize: 24, color: "#475569", fontWeight: "600", align: "center" }
     };
+
+    // Normalisasi Ketat NIM: menghapus spasi, tanda petik ('), strip (-), dan karakter non-alfanumerik
+    function normalizeNim(raw) {
+      return String(raw == null ? "" : raw).trim().replace(/[^a-zA-Z0-9]/g, "");
+    }
 
     function esc(v) {
       return String(v == null ? "" : v).replace(/[&<>"']/g, c => ({
@@ -532,7 +629,7 @@
       }`;
       el.classList.remove("hidden");
       clearTimeout(el._t);
-      el._t = setTimeout(() => el.classList.add("hidden"), 3500);
+      el._t = setTimeout(() => el.classList.add("hidden"), 3800);
     }
 
     // =========================================================================
@@ -593,7 +690,7 @@
     });
 
     // =========================================================================
-    // MANAJEMEN DATA MAHASISWA (FIRESTORE)
+    // MANAJEMEN DATA MAHASISWA & DETEKSI DUPLIKAT FIRESTORE
     // =========================================================================
     async function loadStudentsFromCloud() {
       const tbody = document.getElementById("students-tbody");
@@ -601,11 +698,19 @@
 
       try {
         const snap = await getDocs(collection(db, "students"));
-        allStudents = [];
+        const rawList = [];
+        const normCounts = new Map();
+
         snap.forEach(docSnap => {
           const d = docSnap.data();
-          allStudents.push({
-            nim: d.nim || docSnap.id,
+          const docId = docSnap.id;
+          const cleanNim = normalizeNim(d.nim || docId);
+          normCounts.set(cleanNim, (normCounts.get(cleanNim) || 0) + 1);
+
+          rawList.push({
+            docId,
+            nim: d.nim || docId,
+            cleanNim,
             nama: d.nama || "",
             berhak: d.berhak === true || String(d.status || "").toLowerCase() === "berhak",
             predikat: d.predikat || "Peserta Aktif",
@@ -616,8 +721,14 @@
           });
         });
 
-        allStudents.sort((a, b) => String(a.nim).localeCompare(String(b.nim)));
-        updateStats();
+        // Tandai dokumen yang terindikasi duplikat (cleanNim muncul > 1 kali atau docId != cleanNim)
+        allStudents = rawList.map(item => ({
+          ...item,
+          isDuplicate: (normCounts.get(item.cleanNim) || 0) > 1 || item.docId !== item.cleanNim
+        }));
+
+        allStudents.sort((a, b) => a.cleanNim.localeCompare(b.cleanNim));
+        updateStats(normCounts.size);
         applyTableFilter();
       } catch (err) {
         console.error(err);
@@ -625,18 +736,31 @@
       }
     }
 
-    function updateStats() {
+    function updateStats(uniqueCount = 0) {
       const total = allStudents.length;
       const eligible = allStudents.filter(s => s.berhak).length;
       const ineligible = total - eligible;
       const downloaded = allStudents.reduce((acc, s) => acc + (s.downloaded || 0), 0);
       const pct = total > 0 ? Math.round((eligible / total) * 100) : 0;
+      const dupCount = allStudents.filter(s => s.isDuplicate).length;
 
       document.getElementById("stat-total").textContent = total.toLocaleString("id-ID");
+      document.getElementById("stat-unique-info").textContent = `${uniqueCount.toLocaleString("id-ID")} NIM unik bersih`;
       document.getElementById("stat-eligible").textContent = eligible.toLocaleString("id-ID");
       document.getElementById("stat-eligible-pct").textContent = `${pct}% dari total peserta`;
       document.getElementById("stat-ineligible").textContent = ineligible.toLocaleString("id-ID");
       document.getElementById("stat-downloaded").textContent = downloaded.toLocaleString("id-ID");
+
+      const banner = document.getElementById("duplicate-alert-banner");
+      if (dupCount > 0) {
+        banner.classList.remove("hidden");
+        document.getElementById("duplicate-alert-title").textContent =
+          `Terdeteksi ${dupCount.toLocaleString("id-ID")} Dokumen Terindikasi Duplikat / Tidak Standar!`;
+        document.getElementById("duplicate-alert-desc").textContent =
+          `Terdapat perbedaan penulisan NIM (spasi/tanda petik) atau entri ganda dari ${uniqueCount.toLocaleString("id-ID")} mahasiswa unik. Klik tombol di samping untuk menyatukan dan menghapus duplikatnya otomatis.`;
+      } else {
+        banner.classList.add("hidden");
+      }
     }
 
     function applyTableFilter() {
@@ -645,11 +769,16 @@
       pageSize = Number(document.getElementById("table-page-size").value || 25);
 
       filteredStudents = allStudents.filter(s => {
-        const matchText = !q || String(s.nim).toLowerCase().includes(q) || String(s.nama).toLowerCase().includes(q);
+        const matchText =
+          !q ||
+          s.cleanNim.toLowerCase().includes(q) ||
+          String(s.docId).toLowerCase().includes(q) ||
+          String(s.nama).toLowerCase().includes(q);
         const matchStatus =
           statusFilter === "all" ||
           (statusFilter === "eligible" && s.berhak) ||
-          (statusFilter === "ineligible" && !s.berhak);
+          (statusFilter === "ineligible" && !s.berhak) ||
+          (statusFilter === "duplicate" && s.isDuplicate);
         return matchText && matchStatus;
       });
 
@@ -670,8 +799,11 @@
         tbody.innerHTML = `<tr><td colspan="6" class="px-5 py-10 text-center text-slate-400 font-semibold">Tidak ada data mahasiswa yang cocok.</td></tr>`;
       } else {
         tbody.innerHTML = slice.map(s => `
-          <tr class="hover:bg-slate-50/90 transition-colors">
-            <td class="px-5 py-3.5 font-mono font-bold text-slate-800">${esc(s.nim)}</td>
+          <tr class="hover:bg-slate-50/90 transition-colors ${s.isDuplicate ? "bg-amber-50/40" : ""}">
+            <td class="px-5 py-3.5 font-mono font-bold text-slate-800">
+              <span>${esc(s.docId)}</span>
+              ${s.isDuplicate ? `<span class="ml-1.5 px-1.5 py-0.5 rounded bg-amber-100 text-amber-800 text-[9px] font-extrabold uppercase">Duplikat</span>` : ""}
+            </td>
             <td class="px-5 py-3.5 font-bold text-slate-900">${esc(s.nama)}</td>
             <td class="px-5 py-3.5">
               <p class="font-bold text-slate-700">${esc(s.predikat)}</p>
@@ -679,7 +811,7 @@
             </td>
             <td class="px-5 py-3.5">
               <button
-                data-toggle-nim="${esc(s.nim)}"
+                data-toggle-doc="${esc(s.docId)}"
                 class="px-3 py-1 rounded-full text-[11px] font-bold transition-all cursor-pointer ${
                   s.berhak
                     ? "bg-emerald-50 text-emerald-700 border border-emerald-200 hover:bg-emerald-100"
@@ -691,62 +823,151 @@
             </td>
             <td class="px-5 py-3.5 text-center font-bold text-slate-600">${s.downloaded}</td>
             <td class="px-5 py-3.5 text-right space-x-1.5">
-              <button data-edit-nim="${esc(s.nim)}" class="px-2.5 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold cursor-pointer">Edit</button>
-              <button data-del-nim="${esc(s.nim)}" class="px-2.5 py-1.5 rounded-lg bg-red-50 hover:bg-red-100 text-red-600 font-bold cursor-pointer">Hapus</button>
+              <button data-edit-doc="${esc(s.docId)}" class="px-2.5 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold cursor-pointer">Edit</button>
+              <button data-del-doc="${esc(s.docId)}" class="px-2.5 py-1.5 rounded-lg bg-red-50 hover:bg-red-100 text-red-600 font-bold cursor-pointer">Hapus</button>
             </td>
           </tr>
         `).join("");
       }
 
       document.getElementById("pagination-info").textContent =
-        `Menampilkan ${total === 0 ? 0 : start + 1}–${Math.min(start + pageSize, total)} dari ${total.toLocaleString("id-ID")} mahasiswa (Hal ${currentPage}/${totalPages})`;
+        `Menampilkan ${total === 0 ? 0 : start + 1}–${Math.min(start + pageSize, total)} dari ${total.toLocaleString("id-ID")} data (Hal ${currentPage}/${totalPages})`;
       document.getElementById("prev-page-btn").disabled = currentPage <= 1;
       document.getElementById("next-page-btn").disabled = currentPage >= totalPages;
     }
 
-    // Event Delegasi Tabel (Toggle Status, Edit, Hapus)
+    // Event Delegasi Tabel
     document.getElementById("students-tbody").addEventListener("click", async (e) => {
-      const toggleNim = e.target.dataset.toggleNim;
-      const editNim = e.target.dataset.editNim;
-      const delNim = e.target.dataset.delNim;
+      const toggleDoc = e.target.dataset.toggleDoc;
+      const editDoc = e.target.dataset.editDoc;
+      const delDoc = e.target.dataset.delDoc;
 
-      if (toggleNim) {
-        const student = allStudents.find(s => s.nim === toggleNim);
+      if (toggleDoc) {
+        const student = allStudents.find(s => s.docId === toggleDoc);
         if (!student) return;
         const nextStatus = !student.berhak;
         try {
-          await updateDoc(doc(db, "students", toggleNim), { berhak: nextStatus });
+          await updateDoc(doc(db, "students", toggleDoc), { berhak: nextStatus });
           student.berhak = nextStatus;
-          updateStats();
+          updateStats(new Set(allStudents.map(s => s.cleanNim)).size);
           renderTablePage();
           showAdminToast(`Status ${student.nama} diubah menjadi ${nextStatus ? "Berhak" : "Belum Berhak"}.`);
         } catch (err) {
           showAdminToast("Gagal memperbarui status: " + err.message, true);
         }
-      } else if (editNim) {
-        const student = allStudents.find(s => s.nim === editNim);
+      } else if (editDoc) {
+        const student = allStudents.find(s => s.docId === editDoc);
         if (student) openStudentModal(student);
-      } else if (delNim) {
-        const student = allStudents.find(s => s.nim === delNim);
+      } else if (delDoc) {
+        const student = allStudents.find(s => s.docId === delDoc);
         if (!student) return;
         try {
-          await deleteDoc(doc(db, "students", delNim));
-          allStudents = allStudents.filter(s => s.nim !== delNim);
-          updateStats();
+          await deleteDoc(doc(db, "students", delDoc));
+          allStudents = allStudents.filter(s => s.docId !== delDoc);
+          updateStats(new Set(allStudents.map(s => s.cleanNim)).size);
           applyTableFilter();
-          showAdminToast(`Data ${student.nama} (${delNim}) dihapus.`);
+          showAdminToast(`Data ${student.nama} (${delDoc}) dihapus.`);
         } catch (err) {
           showAdminToast("Gagal menghapus data: " + err.message, true);
         }
       }
     });
 
+    // Pembersihan & Penyatuan Data Duplikat Otomatis di Firestore
+    async function cleanDuplicatesInDatabase() {
+      if (!allStudents.length) {
+        showAdminToast("Database masih kosong.", true);
+        return;
+      }
+
+      const grouped = new Map();
+      allStudents.forEach(item => {
+        if (!item.cleanNim) return;
+        if (!grouped.has(item.cleanNim)) grouped.set(item.cleanNim, []);
+        grouped.get(item.cleanNim).push(item);
+      });
+
+      const ops = []; // { type: 'set' | 'delete', id, data }
+      let duplicateDocsRemoved = 0;
+
+      grouped.forEach((items, cleanNim) => {
+        const needsCleanup = items.length > 1 || items[0].docId !== cleanNim;
+        if (!needsCleanup) return;
+
+        // Prioritaskan dokumen yang sudah punya docId bersih, atau gabungkan field terbaik
+        const canonical = items.find(i => i.docId === cleanNim) || items[0];
+        const merged = {
+          nim: cleanNim,
+          nama: canonical.nama || items.find(i => i.nama)?.nama || "",
+          berhak: items.some(i => i.berhak),
+          predikat: canonical.predikat || items.find(i => i.predikat)?.predikat || "Peserta Aktif",
+          no_sertifikat: canonical.no_sertifikat || items.find(i => i.no_sertifikat)?.no_sertifikat || "",
+          alasan_kendala: canonical.alasan_kendala || items.find(i => i.alasan_kendala)?.alasan_kendala || "",
+          rekap_kehadiran: canonical.rekap_kehadiran || items.find(i => i.rekap_kehadiran)?.rekap_kehadiran || "",
+          downloaded: Math.max(...items.map(i => i.downloaded || 0))
+        };
+
+        ops.push({ type: "set", id: cleanNim, data: merged });
+
+        items.forEach(i => {
+          if (i.docId !== cleanNim) {
+            ops.push({ type: "delete", id: i.docId });
+            duplicateDocsRemoved++;
+          }
+        });
+      });
+
+      if (!ops.length) {
+        showAdminToast("Database sudah bersih! Tidak ditemukan data duplikat.");
+        return;
+      }
+
+      const box = document.getElementById("import-progress-box");
+      const bar = document.getElementById("import-progress-bar");
+      const pctEl = document.getElementById("import-progress-pct");
+      const lblEl = document.getElementById("import-progress-label");
+
+      box.classList.remove("hidden");
+      const CHUNK = 450;
+      let done = 0;
+
+      try {
+        for (let i = 0; i < ops.length; i += CHUNK) {
+          const chunk = ops.slice(i, i + CHUNK);
+          const batch = writeBatch(db);
+          chunk.forEach(op => {
+            if (op.type === "set") {
+              batch.set(doc(db, "students", op.id), op.data, { merge: true });
+            } else {
+              batch.delete(doc(db, "students", op.id));
+            }
+          });
+          await batch.commit();
+          done += chunk.length;
+          const pct = Math.round((done / ops.length) * 100);
+          bar.style.width = `${pct}%`;
+          pctEl.textContent = `${pct}%`;
+          lblEl.textContent = `Membersihkan duplikat (${done}/${ops.length} operasi)...`;
+        }
+
+        showAdminToast(`Selesai! ${duplicateDocsRemoved.toLocaleString("id-ID")} dokumen duplikat berhasil dibersihkan.`);
+        await loadStudentsFromCloud();
+      } catch (err) {
+        showAdminToast("Gagal membersihkan duplikat: " + err.message, true);
+      } finally {
+        setTimeout(() => box.classList.add("hidden"), 2500);
+      }
+    }
+
+    document.getElementById("clean-duplicates-btn").addEventListener("click", cleanDuplicatesInDatabase);
+    document.getElementById("clean-duplicates-banner-btn").addEventListener("click", cleanDuplicatesInDatabase);
+
     // Modal Tambah / Edit
     function openStudentModal(student = null) {
       isEditMode = Boolean(student);
-      document.getElementById("modal-title").textContent = isEditMode ? `Edit Mahasiswa — ${student.nim}` : "Tambah Data Mahasiswa";
+      document.getElementById("modal-title").textContent = isEditMode ? `Edit Mahasiswa — ${student.cleanNim}` : "Tambah Data Mahasiswa";
       const nimField = document.getElementById("m-nim");
-      nimField.value = student ? student.nim : "";
+      nimField.value = student ? student.cleanNim : "";
       nimField.disabled = isEditMode;
       document.getElementById("m-nama").value = student ? student.nama : "";
       document.getElementById("m-berhak").value = student ? String(student.berhak) : "true";
@@ -763,7 +984,12 @@
 
     document.getElementById("student-modal-form").addEventListener("submit", async (e) => {
       e.preventDefault();
-      const nim = document.getElementById("m-nim").value.trim().replace(/\s+/g, "");
+      const nim = normalizeNim(document.getElementById("m-nim").value);
+      if (!nim) {
+        showAdminToast("NIM tidak valid.", true);
+        return;
+      }
+
       const payload = {
         nim,
         nama: document.getElementById("m-nama").value.trim(),
@@ -777,7 +1003,7 @@
       try {
         await setDoc(doc(db, "students", nim), payload, { merge: true });
         document.getElementById("student-modal").classList.add("hidden");
-        showAdminToast(`Data ${payload.nama} berhasil disimpan.`);
+        showAdminToast(`Data ${payload.nama} (${nim}) berhasil disimpan.`);
         await loadStudentsFromCloud();
       } catch (err) {
         showAdminToast("Gagal menyimpan: " + err.message, true);
@@ -785,11 +1011,12 @@
     });
 
     // =========================================================================
-    // IMPORT & EXPORT CSV (CHUNKED BATCH WRITE PER 500 DOKUMEN)
+    // SISTEM ANALISIS PRA-IMPOR & DEDUPLIKASI CSV / EXCEL
     // =========================================================================
-    function parseDelimitedText(text) {
+    function analyzeAndDeduplicateText(text) {
       const lines = text.split(/\r?\n/).map(l => l.trim()).filter(Boolean);
-      if (!lines.length) return [];
+      if (!lines.length) return { totalRaw: 0, uniqueRows: [], fileDuplicates: 0 };
+
       const delimiter = lines[0].includes("\t") ? "\t" : (lines[0].includes(";") && !lines[0].includes(",") ? ";" : ",");
 
       const splitLine = (line) => {
@@ -823,84 +1050,151 @@
       const idxAlasan = hasHeader ? headers.indexOf("alasan_kendala") : 5;
       const idxRekap = hasHeader ? headers.indexOf("rekap_kehadiran") : 6;
 
-      const rows = [];
+      let totalRaw = 0;
+      let fileDuplicates = 0;
+      const uniqueMap = new Map();
+
       for (let i = startIdx; i < lines.length; i++) {
         const cols = splitLine(lines[i]);
-        const nim = (cols[idxNim] || "").replace(/\s+/g, "");
-        const nama = cols[idxNama] || "";
+        const nim = normalizeNim(cols[idxNim]);
+        const nama = (cols[idxNama] || "").trim();
         if (!nim || !nama) continue;
+
+        totalRaw++;
+        if (uniqueMap.has(nim)) {
+          fileDuplicates++;
+        }
 
         const rawStatus = String(cols[idxStatus] ?? "true").toLowerCase();
         const berhak = !["false", "0", "tidak", "tidak berhak", "belum", "gagal"].includes(rawStatus);
 
-        rows.push({
+        uniqueMap.set(nim, {
           nim,
           nama,
           berhak,
-          predikat: cols[idxPredikat] || "Peserta Aktif",
-          no_sertifikat: cols[idxNomor] || "",
-          alasan_kendala: cols[idxAlasan] || "",
-          rekap_kehadiran: cols[idxRekap] || ""
+          predikat: (cols[idxPredikat] || "").trim() || "Peserta Aktif",
+          no_sertifikat: (cols[idxNomor] || "").trim(),
+          alasan_kendala: (cols[idxAlasan] || "").trim(),
+          rekap_kehadiran: (cols[idxRekap] || "").trim()
         });
       }
-      return rows;
+
+      return {
+        totalRaw,
+        uniqueRows: Array.from(uniqueMap.values()),
+        fileDuplicates
+      };
     }
 
-    async function uploadRowsInBatches(rows) {
-      if (!rows.length) {
-        showAdminToast("Tidak ada baris valid yang ditemukan.", true);
+    function openPreImportModal(text) {
+      const analysis = analyzeAndDeduplicateText(text);
+      if (!analysis.uniqueRows.length) {
+        showAdminToast("Tidak ditemukan baris NIM & Nama yang valid.", true);
         return;
       }
 
-      const box = document.getElementById("import-progress-box");
-      const bar = document.getElementById("import-progress-bar");
-      const pctEl = document.getElementById("import-progress-pct");
-      const lblEl = document.getElementById("import-progress-label");
+      const existingSet = new Set(allStudents.map(s => s.cleanNim));
+      const newRows = analysis.uniqueRows.filter(r => !existingSet.has(r.nim));
+      const existingRows = analysis.uniqueRows.filter(r => existingSet.has(r.nim));
 
-      box.classList.remove("hidden");
-      const CHUNK = 450;
-      let processed = 0;
+      pendingImportData = {
+        allUnique: analysis.uniqueRows,
+        newOnly: newRows,
+        existingOnly: existingRows
+      };
 
-      try {
-        for (let i = 0; i < rows.length; i += CHUNK) {
-          const chunk = rows.slice(i, i + CHUNK);
-          const batch = writeBatch(db);
-          chunk.forEach(item => {
-            batch.set(doc(db, "students", item.nim), item, { merge: true });
-          });
-          await batch.commit();
-          processed += chunk.length;
-          const pct = Math.round((processed / rows.length) * 100);
-          bar.style.width = `${pct}%`;
-          pctEl.textContent = `${pct}%`;
-          lblEl.textContent = `Mengunggah ${processed.toLocaleString("id-ID")} / ${rows.length.toLocaleString("id-ID")} data...`;
-        }
+      document.getElementById("pi-total-raw").textContent = analysis.totalRaw.toLocaleString("id-ID");
+      document.getElementById("pi-unique-valid").textContent = analysis.uniqueRows.length.toLocaleString("id-ID");
+      document.getElementById("pi-file-dups").textContent = analysis.fileDuplicates.toLocaleString("id-ID");
+      document.getElementById("pi-new-count").textContent = `${newRows.length.toLocaleString("id-ID")} mahasiswa`;
+      document.getElementById("pi-existing-count").textContent = `${existingRows.length.toLocaleString("id-ID")} mahasiswa`;
 
-        showAdminToast(`Berhasil mengimpor ${rows.length.toLocaleString("id-ID")} data mahasiswa ke Cloud!`);
-        await loadStudentsFromCloud();
-      } catch (err) {
-        showAdminToast("Gagal saat batch upload: " + err.message, true);
-      } finally {
-        setTimeout(() => box.classList.add("hidden"), 2500);
-      }
+      document.getElementById("pre-import-modal").classList.remove("hidden");
     }
+
+    document.getElementById("close-preimport-btn").addEventListener("click", () => {
+      document.getElementById("pre-import-modal").classList.add("hidden");
+      pendingImportData = null;
+    });
+
+    document.querySelectorAll(".import-exec-btn").forEach(btn => {
+      btn.addEventListener("click", async () => {
+        if (!pendingImportData) return;
+        const mode = btn.dataset.importMode;
+        const dataSnapshot = pendingImportData;
+        document.getElementById("pre-import-modal").classList.add("hidden");
+        pendingImportData = null;
+
+        const box = document.getElementById("import-progress-box");
+        const bar = document.getElementById("import-progress-bar");
+        const pctEl = document.getElementById("import-progress-pct");
+        const lblEl = document.getElementById("import-progress-label");
+
+        box.classList.remove("hidden");
+        const CHUNK = 450;
+
+        try {
+          // Jika mode 'replace', hapus semua dokumen lama terlebih dahulu
+          if (mode === "replace" && allStudents.length > 0) {
+            const oldIds = allStudents.map(s => s.docId);
+            for (let i = 0; i < oldIds.length; i += CHUNK) {
+              const chunk = oldIds.slice(i, i + CHUNK);
+              const delBatch = writeBatch(db);
+              chunk.forEach(id => delBatch.delete(doc(db, "students", id)));
+              await delBatch.commit();
+              const pct = Math.round(((i + chunk.length) / oldIds.length) * 100);
+              bar.style.width = `${pct}%`;
+              pctEl.textContent = `${pct}%`;
+              lblEl.textContent = `Menghapus data lama (${Math.min(i + chunk.length, oldIds.length)}/${oldIds.length})...`;
+            }
+          }
+
+          const rowsToWrite = mode === "skip" ? dataSnapshot.newOnly : dataSnapshot.allUnique;
+          if (!rowsToWrite.length) {
+            showAdminToast("Semua NIM dalam file sudah ada di database (0 data baru ditambahkan).");
+            box.classList.add("hidden");
+            return;
+          }
+
+          let processed = 0;
+          for (let i = 0; i < rowsToWrite.length; i += CHUNK) {
+            const chunk = rowsToWrite.slice(i, i + CHUNK);
+            const batch = writeBatch(db);
+            chunk.forEach(item => {
+              batch.set(doc(db, "students", item.nim), item, { merge: true });
+            });
+            await batch.commit();
+            processed += chunk.length;
+            const pct = Math.round((processed / rowsToWrite.length) * 100);
+            bar.style.width = `${pct}%`;
+            pctEl.textContent = `${pct}%`;
+            lblEl.textContent = `Mengunggah ${processed.toLocaleString("id-ID")} / ${rowsToWrite.length.toLocaleString("id-ID")} mahasiswa...`;
+          }
+
+          showAdminToast(`Impor selesai! ${rowsToWrite.length.toLocaleString("id-ID")} data mahasiswa unik tersimpan.`);
+          await loadStudentsFromCloud();
+        } catch (err) {
+          showAdminToast("Gagal saat proses impor: " + err.message, true);
+        } finally {
+          setTimeout(() => box.classList.add("hidden"), 2500);
+        }
+      });
+    });
 
     document.getElementById("csv-file-input").addEventListener("change", (e) => {
       const file = e.target.files[0];
       if (!file) return;
       const reader = new FileReader();
-      reader.onload = async (ev) => {
-        const rows = parseDelimitedText(ev.target.result);
-        await uploadRowsInBatches(rows);
+      reader.onload = (ev) => {
+        openPreImportModal(ev.target.result);
         e.target.value = "";
       };
       reader.readAsText(file);
     });
 
-    document.getElementById("process-paste-btn").addEventListener("click", async () => {
+    document.getElementById("process-paste-btn").addEventListener("click", () => {
       const text = document.getElementById("csv-paste-input").value;
-      const rows = parseDelimitedText(text);
-      await uploadRowsInBatches(rows);
+      openPreImportModal(text);
     });
 
     document.getElementById("mode-file-btn").addEventListener("click", () => {
@@ -915,7 +1209,7 @@
 
     document.getElementById("download-sample-csv").addEventListener("click", () => {
       const sample = [
-        "NIM,Nama,Berhak,Predikat,No_Sertifikat,Alasan_Kendala,Rekap_Kehadiran",
+        "NIM,Nama,Status,Predikat,No_Sertifikat,Alasan_Kendala,Rekap_Kehadiran",
         "202610010110001,Muhammad Rafiafryansyah,Berhak,Peserta Aktif,0001/KAMISYA/2026,,Kamis 8 Okt 2026|JADWAL: ONLINE|TERDATA ONLINE;;Kamis 12 Nov 2026|JADWAL: OFFLINE|HADIR OFFLINE · 141 MENIT",
         "202610010110002,Siti Khadijah,Tidak Berhak,Peserta,,Sesi offline belum memenuhi syarat minimal (1/2 pertemuan),Kamis 8 Okt 2026|JADWAL: ONLINE|TERDATA ONLINE"
       ].join("\n");
@@ -930,9 +1224,9 @@
 
     document.getElementById("export-csv-btn").addEventListener("click", () => {
       if (!allStudents.length) return showAdminToast("Belum ada data untuk diekspor.", true);
-      const header = "NIM,Nama,Berhak,Predikat,No_Sertifikat,Alasan_Kendala,Downloaded\n";
+      const header = "NIM,Nama,Status,Predikat,No_Sertifikat,Alasan_Kendala,Downloaded\n";
       const body = allStudents.map(s =>
-        `"${s.nim}","${s.nama.replace(/"/g, '""')}","${s.berhak ? "Berhak" : "Tidak Berhak"}","${s.predikat}","${s.no_sertifikat}","${s.alasan_kendala.replace(/"/g, '""')}",${s.downloaded}`
+        `"${s.cleanNim}","${s.nama.replace(/"/g, '""')}","${s.berhak ? "Berhak" : "Tidak Berhak"}","${s.predikat}","${s.no_sertifikat}","${s.alasan_kendala.replace(/"/g, '""')}",${s.downloaded}`
       ).join("\n");
       const blob = new Blob([header + body], { type: "text/csv;charset=utf-8;" });
       const url = URL.createObjectURL(blob);
@@ -981,7 +1275,7 @@
       document.getElementById("cfg-font-url").value = templateConfig.fontUrl || "";
 
       document.getElementById("template-upload-status").textContent = templateConfig.templateBase64
-        ? "✓ Gambar template tersimpan di Cloud (Base64 Teroptimasi)."
+        ? `✓ Gambar template tersimpan di Cloud (${Math.round(templateConfig.templateBase64.length / 1024)} KB).`
         : "Belum ada file gambar langsung yang diunggah.";
 
       document.getElementById("cfg-name-x").value = templateConfig.nameConfig.x;
@@ -1042,7 +1336,7 @@
       };
     }
 
-    // Kompresi & Konversi File Gambar ke Base64 (< 650 KB agar muat di 1 dokumen Firestore)
+    // Kompresi otomatis gambar template agar selalu < 800 KB Base64 untuk Firestore
     document.getElementById("template-file-upload").addEventListener("change", (e) => {
       const file = e.target.files[0];
       if (!file) return;
@@ -1059,8 +1353,13 @@
           const ctx = canvas.getContext("2d");
           ctx.drawImage(img, 0, 0, 2000, 1414);
 
-          // Gunakan JPEG kualitas 0.85 agar ukuran sekitar 250-450 KB (sangat ringan & tajam)
-          const compressedDataUrl = canvas.toDataURL("image/jpeg", 0.85);
+          let quality = 0.85;
+          let compressedDataUrl = canvas.toDataURL("image/jpeg", quality);
+          while (compressedDataUrl.length > 780 * 1024 && quality > 0.45) {
+            quality -= 0.1;
+            compressedDataUrl = canvas.toDataURL("image/jpeg", quality);
+          }
+
           templateConfig.templateBase64 = compressedDataUrl;
           statusEl.textContent = `✓ Gambar siap (${Math.round(compressedDataUrl.length / 1024)} KB). Klik "Simpan Konfigurasi Template ke Cloud".`;
           renderDesignerPreview();
@@ -1080,27 +1379,42 @@
     async function renderDesignerPreview() {
       readInputsToConfig();
       const canvas = document.getElementById("designer-preview-canvas");
+      const urlStatusEl = document.getElementById("template-url-status");
       const W = 2000;
       const H = 1414;
       const ctx = canvas.getContext("2d");
 
+      urlStatusEl.classList.add("hidden");
       let bgDrawn = false;
-      const sources = [templateConfig.templateBase64, templateConfig.templateUrl].filter(Boolean);
-      for (const src of sources) {
+      const sources = [
+        { type: "base64", src: templateConfig.templateBase64 },
+        { type: "url", src: templateConfig.templateUrl }
+      ].filter(item => Boolean(item.src));
+
+      for (const item of sources) {
         try {
           const img = await new Promise((resolve, reject) => {
             const i = new Image();
-            if (!src.startsWith("data:") && !src.startsWith("./") && !src.startsWith("/")) {
+            if (!item.src.startsWith("data:") && !item.src.startsWith("./") && !item.src.startsWith("/")) {
               i.crossOrigin = "anonymous";
             }
             i.onload = () => resolve(i);
             i.onerror = reject;
-            i.src = src;
+            i.src = item.src;
           });
           ctx.drawImage(img, 0, 0, W, H);
           bgDrawn = true;
+          if (item.type === "url") {
+            urlStatusEl.textContent = "✓ URL/Path gambar template berhasil dimuat.";
+            urlStatusEl.className = "text-[11px] font-bold mt-1 text-emerald-600";
+          }
           break;
-        } catch (_) {}
+        } catch (_) {
+          if (item.type === "url") {
+            urlStatusEl.textContent = "✕ Gagal memuat URL/Path gambar tersebut. Pastikan path file di GitHub benar.";
+            urlStatusEl.className = "text-[11px] font-bold mt-1 text-red-600";
+          }
+        }
       }
 
       if (!bgDrawn) {
@@ -1125,9 +1439,10 @@
         ctx.fillText(text, x, y);
       };
 
+      // Tanpa awalan "NIM:" — langsung angka NIM saja
       drawSample("No: 0001/KAMISYA-TT/2026", templateConfig.nomorConfig, false);
       drawSample("Erra Sanchez Zaneta", templateConfig.nameConfig, true);
-      drawSample("NIM: 202610010110029", templateConfig.nimConfig, false);
+      drawSample("202610010110029", templateConfig.nimConfig, false);
       drawSample("Peserta Aktif", templateConfig.predikatConfig, false);
     }
 
